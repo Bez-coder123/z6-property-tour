@@ -2,64 +2,31 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Z6 Property Tour · 360° virtual walkthrough</title>
-<meta name="description" content="Walk through the Z6 property in 360°. 20 stops, a 3D floor plan and clickable walk-through arrows.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0d1014">
-<meta name="color-scheme" content="dark">
-<link rel="preload" as="image" href="panos/lo/s01.jpg" crossorigin="anonymous" fetchpriority="high">
-<link rel="stylesheet" href="style.css">
-<script defer src="lib/pannellum.js"></script>
-<script defer src="data/tour.js"></script>
-<script defer src="app.js"></script>
+<title>Aether Tours · Portfolio</title>
+<link rel="stylesheet" href="assets/portfolio.css">
 </head>
 <body>
-<a class="skip" href="#strip">Skip to the list of stops</a>
-<div id="pano" role="region" aria-label="Interactive 360 degree panorama. Drag to look around."></div>
-<div id="loader" role="status" aria-live="polite"><div class="lcard"><div class="mark" aria-hidden="true">Z6</div><div class="spin" aria-hidden="true"></div><div id="loadtxt">Loading 360° tour…</div></div></div>
-<div id="live" class="sr" aria-live="polite" aria-atomic="true"></div>
-<header id="hud">
-  <div class="titlebar">
-    <div class="mark" aria-hidden="true">Z6</div>
-    <div class="titles">
-      <h1 id="title">Z6 Property Tour</h1>
-      <p id="stop"></p>
-    </div>
+<header class="top"><div class="wrap">
+  <div class="brand"><span class="dot" aria-hidden="true">360</span>Aether Tours</div>
+  <div class="kicker">Virtual property tours</div>
+</div></header>
+<main class="wrap">
+  <h1>Tour portfolio</h1>
+  <p class="lead">360° property tours · interactive walkthroughs with floor plans</p>
+  <div class="grid">
+<article class="card">
+  <a class="cover" href="tours/z6/" tabindex="-1" aria-hidden="true"><img src="covers/z6.jpg" alt="Z6 property cover" loading="lazy" decoding="async" width="1280" height="800"></a>
+  <div class="body">
+    <h2 class="name">Z6 property</h2>
+    
+    <div class="meta"><span>20 stops</span><span>Dec 8, 2026</span></div>
+    <a class="btn" href="tours/z6/">Open tour <span aria-hidden="true">→</span></a>
   </div>
-  <div class="tools" role="toolbar" aria-label="Tour controls">
-    <button id="btnMap" class="ibtn on" type="button" aria-label="Floor plan" aria-pressed="true" aria-controls="map" title="Floor plan (M)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5 9 3l6 2.5L21 3v15.5L15 21l-6-2.5L3 21V5.5Zm6-.1v11.8m6-9.7v11.8"/></svg></button>
-    <button id="btnRot" class="ibtn" type="button" aria-label="Auto-rotate" aria-pressed="false" title="Auto-rotate (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></button>
-    <button id="btnFs" class="ibtn" type="button" aria-label="Fullscreen" title="Fullscreen (F)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
-    <button id="btnHelp" class="ibtn hide-sm" type="button" aria-label="Keyboard shortcuts" aria-expanded="false" aria-controls="help" title="Keyboard shortcuts (?)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.2 9a3 3 0 1 1 4.6 2.5c-1 .6-1.8 1.2-1.8 2.5M12 17.5v.01"/><circle cx="12" cy="12" r="9"/></svg></button>
-  </div>
-</header>
-<div id="help" role="dialog" aria-modal="false" aria-labelledby="helpTitle" hidden>
-  <h2 id="helpTitle">Keyboard shortcuts</h2>
-  <dl>
-    <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Previous / next stop</dd>
-    <dt><kbd>Shift</kbd>+<kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd></dt><dd>Look around</dd>
-    <dt><kbd>+</kbd> <kbd>−</kbd></dt><dd>Zoom in / out</dd>
-    <dt><kbd>Tab</kbd></dt><dd>Move between walk-through arrows, stops and the floor plan</dd>
-    <dt><kbd>Enter</kbd></dt><dd>Go to the focused stop or arrow</dd>
-    <dt><kbd>M</kbd> <kbd>R</kbd> <kbd>F</kbd></dt><dd>Floor plan · auto-rotate · fullscreen</dd>
-    <dt><kbd>Esc</kbd></dt><dd>Close this panel</dd>
-  </dl>
-  <button id="helpClose" type="button" class="pill">Close</button>
+</article>
 </div>
-<aside id="map" class="open" aria-label="Floor plan">
-  <div class="maphead"><h2 class="mt">Floor plan</h2><span id="mapnote"></span>
-    <span class="mtools"><span class="seg" id="mapseg" role="group" aria-label="Map view" hidden><button id="v3d" type="button" aria-pressed="true" title="3D model (drag to orbit)">3D</button><button id="v2d" type="button" aria-pressed="false" title="2D floor plan">2D</button></span><button id="mapExp" class="ic" type="button" aria-label="Enlarge floor plan" aria-pressed="false" title="Enlarge floor plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg></button></span></div>
-  <div id="map3d" hidden><canvas id="m3dc" tabindex="0" role="application" aria-label="3D floor plan. Use arrow keys to rotate, plus and minus to zoom. Stops are listed below as buttons."></canvas><div id="m3dmarks"></div>
-    <div id="m3dload"><div class="spin sm" aria-hidden="true"></div><span>Loading 3D model…</span></div>
-    <button id="m3dReset" class="ic" type="button" aria-label="Reset 3D view" title="Reset view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v5h5"/></svg></button>
-    <div id="m3dhint">Drag to orbit · scroll / pinch to zoom</div>
-    <div id="m3dnote" hidden></div></div>
-  <svg id="mapsvg" viewBox="0 0 100 100" role="group" aria-label="2D floor plan"></svg></aside>
-<nav id="dock" aria-label="Tour stops">
-  <button id="prev" class="nav" type="button" aria-label="Previous stop" title="Previous stop (←)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
-  <div id="strip"></div>
-  <button id="next" class="nav" type="button" aria-label="Next stop" title="Next stop (→)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
-</nav>
-<noscript><p style="position:fixed;inset:40% 10% auto;text-align:center;color:#fff">This 360° tour needs JavaScript.</p></noscript>
+</main>
+<footer><div class="wrap">Aether Tours · 360° tours with floor plans</div></footer>
 </body>
 </html>
