@@ -1,0 +1,142 @@
+{
+ "s03": {
+  "cubeResolution": 4936,
+  "maxLevel": 5,
+  "tileResolution": 512,
+  "srcWidth": 15520,
+  "srcHeight": 7760
+ },
+ "s02": {
+  "cubeResolution": 4936,
+  "maxLevel": 5,
+  "tileResolution": 512,
+  "srcWidth": 15520,
+  "srcHeight": 7760
+ },
+ "s01": {
+  "cubeResolution": 4936,
+  "maxLevel": 5,
+  "tileResolution": 512,
+  "srcWidth": 15520,
+  "srcHeight": 7760
+ },
+ "s04": {
+  "cubeResolution": 4936,
+  "maxLevel": 5,
+  "tileResolution": 512,
+  "srcWidth": 15520,
+  "srcHeight": 7760
+ },
+ "s05": {
+  "cubeResolution": 4936,
+  "maxLevel": 5,
+  "tileResolution": 512,
+  "srcWidth": 15520,
+  "srcHeight": 7760
+ },
+ "s06": {
+  "cubeResolution": 4936,
+  "maxLevel": 5,
+  "tileResolution": 512,
+  "srcWidth": 15520,
+  "srcHeight": 7760
+ },
+ "s08": {
+  "cubeResolution": 4936,
+  "maxLevel": 5,
+  "tileResolution": 512,
+  "srcWidth": 15520,
+  "srcHeight": 7760
+ },
+ "s07": {
+  "cubeResolution": 4936,
+  "maxLevel": 5,
+  "tileResolution": 512,
+  "srcWidth": 15520,
+  "srcHeight": 7760
+ },
+ "s09": {
+  "cubeResolution": 4936,
+  "maxLevel": 5,
+  "tileResolution": 512,
+  "srcWidth": 15520,
+  "srcHeight": 7760
+ },
+ "s10": {
+  "cubeResolution": 4936,
+  "maxLevel": 5,
+  "tileResolution": 512,
+  "srcWidth": 15520,
+  "srcHeight": 7760
+ },
+ "s11": {
+  "cubeResolution": 4936,
+  "maxLevel": 5,
+  "tileResolution": 512,
+  "srcWidth": 15520,
+  "srcHeight": 7760
+ },
+ "s12": {
+  "cubeResolution": 4936,
+  "maxLevel": 5,
+  "tileResolution": 512,
+  "srcWidth": 15520,
+  "srcHeight": 7760
+ },
+ "s13": {
+  "cubeResolution": 4936,
+  "maxLevel": 5,
+  "tileResolution": 512,
+  "srcWidth": 15520,
+  "srcHeight": 7760
+ },
+ "s14": {
+  "cubeResolution": 4936,
+  "maxLevel": 5,
+  "tileResolution": 512,
+  "srcWidth": 15520,
+  "srcHeight": 7760
+ },
+ "s16": {
+  "cubeResolution": 4936,
+  "maxLevel": 5,
+  "tileResolution": 512,
+  "srcWidth": 15520,
+  "srcHeight": 7760
+ },
+ "s15": {
+  "cubeResolution": 4936,
+  "maxLevel": 5,
+  "tileResolution": 512,
+  "srcWidth": 15520,
+  "srcHeight": 7760
+ },
+ "s17": {
+  "cubeResolution": 4936,
+  "maxLevel": 5,
+  "tileResolution": 512,
+  "srcWidth": 15520,
+  "srcHeight": 7760
+ },
+ "s18": {
+  "cubeResolution": 4936,
+  "maxLevel": 5,
+  "tileResolution": 512,
+  "srcWidth": 15520,
+  "srcHeight": 7760
+ },
+ "s20": {
+  "cubeResolution": 4936,
+  "maxLevel": 5,
+  "tileResolution": 512,
+  "srcWidth": 15520,
+  "srcHeight": 7760
+ },
+ "s19": {
+  "cubeResolution": 4936,
+  "maxLevel": 5,
+  "tileResolution": 512,
+  "srcWidth": 15520,
+  "srcHeight": 7760
+ }
+}
