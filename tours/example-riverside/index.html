@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Example Riverside Building · Tour it from anywhere</title>
+<meta name="description" content="Tour Example Riverside Building from anywhere: 360° walkthrough, floor plan, 3D model, photos, property details.">
+<meta name="theme-color" content="#f5f5f7">
+<meta name="color-scheme" content="light">
+<link rel="preload" as="image" href="gallery/ext_01-portrait.webp" media="(max-aspect-ratio: 1/1)" fetchpriority="high">
+<link rel="preload" as="image" href="gallery/ext_01-landscape.webp" media="(min-aspect-ratio: 101/100)" fetchpriority="high">
+<link rel="icon" href="data:,">
+<style>/* tiny inline first-view placeholders, so the first frame already shows the room while the poster loads */#stage{background:#1c1c1e url(data:image/webp;base64,UklGRoAAAABXRUJQVlA4IHQAAACQBACdASoQACIAPt1Yo02opSMiNUgBEBuJZQC7ACzaOQdpHxxp6zZglcaMboAA/p1XphSbqI5hTCjsLPvgJnkmFBaJlsBcTLxJlHGcBhPVMrXrCV1m5V59qX+FhDJY+NecaK/h3satiXK1DZQhGK1AAAAAAA==) center/cover no-repeat}@media (min-aspect-ratio:101/100){#stage{background-image:url(data:image/webp;base64,UklGRlgAAABXRUJQVlA4IEwAAADQAQCdASoQAAwAA4BaJQBOgBjQG6v+UAD9TYF6Hqh8hFKPGWrmzy33g1KhjBluqXh7dG2OYj9RWpKaAajYFeXJtrkk64CiEavK4AAA)}}</style>
+<link rel="stylesheet" href="tour.css">
+<script defer src="data/config.js"></script>
+<script defer src="data/tour.js"></script>
+<script defer src="data/wire3d.js"></script>
+<script defer src="data/tiles.js"></script>
+<script defer src="data/rooms.js"></script>
+<script defer src="data/rooms_short.js"></script>
+<script defer src="data/cards.js"></script>
+<script defer src="data/scale.js"></script>
+<script defer src="data/facts.js"></script>
+<script defer src="tour-app.js"></script>
+</head>
+<body>
+<a class="skip" href="#tabbar">Skip to tour controls</a>
+<main id="stage">
+  <picture><source media="(max-aspect-ratio: 1/1)" srcset="gallery/ext_01-portrait.webp"><source media="(min-aspect-ratio: 101/100)" srcset="gallery/ext_01-landscape.webp"><img id="poster" src="gallery/ext_01-sm.webp" alt="" width="640" height="360" fetchpriority="high" decoding="async"></picture>
+  <div id="pano" role="application" aria-roledescription="360 degree panorama" aria-label="360° view of the current stop. Drag, or use arrow keys to look around; plus and minus to zoom." tabindex="0"></div>
+  <svg id="mlayer" aria-hidden="true"></svg>
+  <div id="crosshair" aria-hidden="true" hidden></div>
+  <p id="hint" class="hint" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V11m0-1.5a1.5 1.5 0 0 1 3 0V11m0-.5a1.5 1.5 0 0 1 3 0v4.5a6 6 0 0 1-6 6h-.6a6 6 0 0 1-4.6-2.2L4.6 15.3a1.5 1.5 0 0 1 2.3-1.9L9 15.5"/></svg><span>Drag to look around · Tap an arrow to walk</span></p>
+</main>
+
+<header class="top glass" id="topbar">
+  <div class="btxt"><h1 id="title">300 Example River Rd</h1><label id="floorChip" class="fchip" hidden><span class="sr">Floor</span><select id="floorSel"></select></label><p id="stopLabel" aria-live="off">Welcome</p></div>
+  <button id="btnRoom" hidden class="icon" type="button" aria-label="About this space" aria-expanded="false" aria-controls="sheet"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg></button>
+  <a id="btnContact" class="pill" href="#" aria-label="Contact" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8.5A1.5 1.5 0 0 1 19 17h-8l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5V7A1.5 1.5 0 0 1 5 5.5z"/></svg><span class="ctxt">Contact</span></a>
+  <button id="btnMeasureTop" class="icon lab" type="button" aria-label="Measure (approximate)" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16.5 16.5 3 21 7.5 7.5 21zM7 12.5l2 2M10 9.5l2 2M13 6.5l2 2"/></svg><span class="ilab" aria-hidden="true">Measure</span></button>
+  <button id="btnShare" class="icon lab" type="button" aria-label="Share this view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 12v7.5h14V12"/></svg><span class="ilab" aria-hidden="true">Share</span></button>
+  <button id="btnFsTop" hidden class="icon" type="button" aria-label="Full screen" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    <div class="more"><button id="btnMore" class="icon lab" type="button" aria-label="More tools" aria-haspopup="true" aria-expanded="false" aria-controls="moreMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg><span class="ilab" aria-hidden="true">More</span></button>
+    <div id="moreMenu" class="menu glass" hidden>
+      <button id="btnMeasure" class="mi" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16.5 16.5 3 21 7.5 7.5 21zM7 12.5l2 2M10 9.5l2 2M13 6.5l2 2"/></svg><span>Measure</span><span class="badge">Approximate</span></button>
+      <button id="btnShareMi" class="mi" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 12v7.5h14V12"/></svg><span>Share this view</span></button>
+      <button id="btnFs" class="mi" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span>Full screen</span></button>
+    </div></div>
+</header>
+
+<section id="measureBar" class="glass" aria-labelledby="mTitle" hidden>
+  <div class="mhead"><h2 id="mTitle">Measure <span class="badge">Approximate</span></h2>
+    <span class="mhbtns"><button id="mHelpBtn" class="icon sm" type="button" aria-label="How to measure" aria-expanded="false" aria-controls="mMore"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17v.01"/></svg></button>
+    <button id="mClose" class="icon sm" type="button" aria-label="Close measure tool"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></span></div>
+  <div class="mbody" tabindex="0">
+    <p id="mHelp">Aim the ring at a corner, then tap Add point.</p>
+    <div id="mMore" hidden><p>You can also tap two points on the floor. For a height, tap the floor at the foot of a wall, then the spot straight above it.</p></div>
+    <p id="mResult" role="status" aria-live="polite"></p>
+    <p id="mCeil" class="ceil"></p>
+  </div>
+  <div class="mbtns"><button id="mAdd" class="pill" type="button">Add point</button><button id="mClear" class="pill ghost" type="button">Clear</button></div>
+</section>
+
+<div id="walkbar" class="glass" hidden><span id="walkTxt" aria-live="polite"></span><button id="walkStop" class="pill ghost" type="button">Stop walkthrough</button></div>
+
+<nav id="strip" class="glass" aria-label="Rooms filmstrip">
+  <button id="stripToggle" class="icon" type="button" aria-expanded="true" aria-controls="stripList" aria-label="Hide filmstrip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+  <button id="prev" class="icon" type="button" aria-label="Previous room"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+  <span id="stopCount">1 of 5</span>
+  <button id="next" class="icon" type="button" aria-label="Next room"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+  <ul id="stripList"></ul>
+</nav>
+
+<nav id="tabbar" class="glass" aria-label="Tour sections">
+  <button class="tab" type="button" data-panel="plan" aria-expanded="false" aria-controls="sheet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5 9 3l6 2.5L21 3v15.5L15 21l-6-2.5L3 21zM9 3v15.5M15 5.5V21"/></svg><span>Plan</span></button>
+  <button class="tab" type="button" data-panel="photos" aria-expanded="false" aria-controls="sheet"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 16 5-5 4 4 3-3 6 6"/></svg><span>Photos</span></button>
+  <button class="tab" type="button" data-panel="facts" aria-expanded="false" aria-controls="sheet"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg><span>Details</span></button>
+</nav>
+
+<section id="sheet" class="glass" role="dialog" aria-modal="false" aria-labelledby="sheetTitle" hidden>
+  <button id="sheetGrab" class="grabber" type="button" aria-label="Make panel larger"><span></span></button>
+  <div class="sheethead"><h2 id="sheetTitle">Floor plan</h2>
+    <button id="sheetClose" class="icon sm" type="button" aria-label="Close panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="sheetbody" tabindex="0">
+    <div class="panel" id="p-stops" hidden><div id="roomsTop"></div><ul id="stopGrid" class="grid"></ul><p id="roomsNone" class="empty" hidden>No rooms match.</p></div>
+    <div class="panel" id="p-plan" hidden>
+      <div class="planmodes"><div class="segctl" role="group" aria-label="Plan view"><button id="pm2d" type="button" aria-pressed="true">2D</button><button id="pm3d" type="button" aria-pressed="false">3D</button></div><button id="pv3dOpen" class="pv3dbtn" type="button" aria-haspopup="dialog">View 3D model</button></div>
+      <div id="planFloors" class="floorseg" hidden></div>
+      <svg id="plan" role="group" tabindex="-1" aria-label="Floor plan. Select a numbered dot to go there; a dark dot with a number groups views that are close together and zooms in."></svg>
+      <p id="planLegend" class="legend" hidden></p>
+      <div id="plan3d" hidden><canvas id="plan3dc" tabindex="0" role="img" aria-label="3D plan of the floor. Use arrow keys to turn it and plus or minus to zoom. Rooms are listed below."></canvas><p id="plan3dMsg" class="fine" role="status">Loading 3D plan…</p></div>
+      <div id="planTools" class="ptools" hidden></div>
+      <div id="planChips" class="chips" hidden></div>
+      <div id="planEmpty" class="empty" hidden></div>
+      <p class="fine" id="planNote"></p>
+    </div>
+    <div class="panel" id="p-facts" hidden><div id="facts"><div id="infoTop"></div><div id="factsBody"></div><div id="infoMore"></div></div></div>
+    <div class="panel" id="p-photos" hidden><div id="photoSeg" class="segctl wide" role="group" aria-label="Show" hidden></div><ul id="photoGrid" class="grid photos"></ul><div id="videoList" hidden></div></div>
+    <div class="panel" id="p-room" hidden><div id="roomCard" class="facts roomcard"></div></div>
+  </div>
+</section>
+
+<dialog id="pv3d" class="pv3d" aria-labelledby="pv3dTitle">
+  <h2 id="pv3dTitle" class="sr-only">3D model</h2>
+  <iframe id="pv3dFrame" title="3D model of the property" allow="fullscreen" hidden></iframe>
+  <div id="pv3dOffline" class="pv3doff" hidden>
+    <img alt="Still photo of the main room" width="900" height="900">
+    <div class="pv3dcard"><h3>3D model</h3><p>The 3D model needs the online version.</p></div>
+  </div>
+  <button id="pv3dClose" class="pv3dclose" type="button" aria-label="Close 3D model"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+</dialog>
+<dialog id="lightbox" aria-labelledby="lbTitle">
+  <div class="lbwrap">
+    <h2 id="lbTitle" class="sr">Photo</h2>
+    <button id="lbClose" class="pill ghost" type="button">Close</button>
+    <img id="lbImg" alt="" width="1600" height="900">
+    <div class="lbbar"><span id="lbCap"></span>
+      <span class="lbbtns"><button id="lbPrev" class="icon" type="button" aria-label="Previous photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><button id="lbNext" class="icon" type="button" aria-label="Next photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button><button id="lbGo" class="pill" type="button">Open in 360°</button></span></div>
+  </div>
+</dialog>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="live" class="sr" aria-live="polite" aria-atomic="true"></div>
+<noscript><p class="nojs">This 360° tour needs JavaScript.</p></noscript>
+</body>
+</html>

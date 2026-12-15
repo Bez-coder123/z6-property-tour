@@ -1,0 +1,352 @@
+{
+ "ext_01": {
+  "cubeResolution": 1296,
+  "maxLevel": 3,
+  "tileResolution": 512,
+  "srcWidth": 4096,
+  "srcHeight": 2048
+ },
+ "ext_02": {
+  "cubeResolution": 1296,
+  "maxLevel": 3,
+  "tileResolution": 512,
+  "srcWidth": 4096,
+  "srcHeight": 2048
+ },
+ "ext_03": {
+  "cubeResolution": 1296,
+  "maxLevel": 3,
+  "tileResolution": 512,
+  "srcWidth": 4096,
+  "srcHeight": 2048
+ },
+ "ext_04": {
+  "cubeResolution": 1296,
+  "maxLevel": 3,
+  "tileResolution": 512,
+  "srcWidth": 4096,
+  "srcHeight": 2048
+ },
+ "ext_05": {
+  "cubeResolution": 1296,
+  "maxLevel": 3,
+  "tileResolution": 512,
+  "srcWidth": 4096,
+  "srcHeight": 2048
+ },
+ "f2_01": {
+  "cubeResolution": 1296,
+  "maxLevel": 3,
+  "tileResolution": 512,
+  "srcWidth": 4096,
+  "srcHeight": 2048
+ },
+ "f2_02": {
+  "cubeResolution": 1296,
+  "maxLevel": 3,
+  "tileResolution": 512,
+  "srcWidth": 4096,
+  "srcHeight": 2048
+ },
+ "f2_03": {
+  "cubeResolution": 1296,
+  "maxLevel": 3,
+  "tileResolution": 512,
+  "srcWidth": 4096,
+  "srcHeight": 2048
+ },
+ "f2_04": {
+  "cubeResolution": 1296,
+  "maxLevel": 3,
+  "tileResolution": 512,
+  "srcWidth": 4096,
+  "srcHeight": 2048
+ },
+ "f2_05": {
+  "cubeResolution": 1296,
+  "maxLevel": 3,
+  "tileResolution": 512,
+  "srcWidth": 4096,
+  "srcHeight": 2048
+ },
+ "f2_06": {
+  "cubeResolution": 1296,
+  "maxLevel": 3,
+  "tileResolution": 512,
+  "srcWidth": 4096,
+  "srcHeight": 2048
+ },
+ "f2_07": {
+  "cubeResolution": 1296,
+  "maxLevel": 3,
+  "tileResolution": 512,
+  "srcWidth": 4096,
+  "srcHeight": 2048
+ },
+ "f2_08": {
+  "cubeResolution": 1296,
+  "maxLevel": 3,
+  "tileResolution": 512,
+  "srcWidth": 4096,
+  "srcHeight": 2048
+ },
+ "f2_09": {
+  "cubeResolution": 1296,
+  "maxLevel": 3,
+  "tileResolution": 512,
+  "srcWidth": 4096,
+  "srcHeight": 2048
+ },
+ "f2_10": {
+  "cubeResolution": 1296,
+  "maxLevel": 3,
+  "tileResolution": 512,
+  "srcWidth": 4096,
+  "srcHeight": 2048
+ },
+ "f2_11": {
+  "cubeResolution": 1296,
+  "maxLevel": 3,
+  "tileResolution": 512,
+  "srcWidth": 4096,
+  "srcHeight": 2048
+ },
+ "f2_12": {
+  "cubeResolution": 1296,
+  "maxLevel": 3,
+  "tileResolution": 512,
+  "srcWidth": 4096,
+  "srcHeight": 2048
+ },
+ "f2_13": {
+  "cubeResolution": 1296,
+  "maxLevel": 3,
+  "tileResolution": 512,
+  "srcWidth": 4096,
+  "srcHeight": 2048
+ },
+ "f2_14": {
+  "cubeResolution": 1296,
+  "maxLevel": 3,
+  "tileResolution": 512,
+  "srcWidth": 4096,
+  "srcHeight": 2048
+ },
+ "f2_15": {
+  "cubeResolution": 1296,
+  "maxLevel": 3,
+  "tileResolution": 512,
+  "srcWidth": 4096,
+  "srcHeight": 2048
+ },
+ "f3_01": {
+  "cubeResolution": 1296,
+  "maxLevel": 3,
+  "tileResolution": 512,
+  "srcWidth": 4096,
+  "srcHeight": 2048
+ },
+ "f3_02": {
+  "cubeResolution": 1296,
+  "maxLevel": 3,
+  "tileResolution": 512,
+  "srcWidth": 4096,
+  "srcHeight": 2048
+ },
+ "f3_03": {
+  "cubeResolution": 1296,
+  "maxLevel": 3,
+  "tileResolution": 512,
+  "srcWidth": 4096,
+  "srcHeight": 2048
+ },
+ "f3_04": {
+  "cubeResolution": 1296,
+  "maxLevel": 3,
+  "tileResolution": 512,
+  "srcWidth": 4096,
+  "srcHeight": 2048
+ },
+ "f3_05": {
+  "cubeResolution": 1296,
+  "maxLevel": 3,
+  "tileResolution": 512,
+  "srcWidth": 4096,
+  "srcHeight": 2048
+ },
+ "f3_06": {
+  "cubeResolution": 1296,
+  "maxLevel": 3,
+  "tileResolution": 512,
+  "srcWidth": 4096,
+  "srcHeight": 2048
+ },
+ "f3_07": {
+  "cubeResolution": 1296,
+  "maxLevel": 3,
+  "tileResolution": 512,
+  "srcWidth": 4096,
+  "srcHeight": 2048
+ },
+ "f3_08": {
+  "cubeResolution": 1296,
+  "maxLevel": 3,
+  "tileResolution": 512,
+  "srcWidth": 4096,
+  "srcHeight": 2048
+ },
+ "f3_09": {
+  "cubeResolution": 1296,
+  "maxLevel": 3,
+  "tileResolution": 512,
+  "srcWidth": 4096,
+  "srcHeight": 2048
+ },
+ "f3_10": {
+  "cubeResolution": 1296,
+  "maxLevel": 3,
+  "tileResolution": 512,
+  "srcWidth": 4096,
+  "srcHeight": 2048
+ },
+ "g_01": {
+  "cubeResolution": 1296,
+  "maxLevel": 3,
+  "tileResolution": 512,
+  "srcWidth": 4096,
+  "srcHeight": 2048
+ },
+ "g_02": {
+  "cubeResolution": 1296,
+  "maxLevel": 3,
+  "tileResolution": 512,
+  "srcWidth": 4096,
+  "srcHeight": 2048
+ },
+ "g_03": {
+  "cubeResolution": 1296,
+  "maxLevel": 3,
+  "tileResolution": 512,
+  "srcWidth": 4096,
+  "srcHeight": 2048
+ },
+ "g_04": {
+  "cubeResolution": 1296,
+  "maxLevel": 3,
+  "tileResolution": 512,
+  "srcWidth": 4096,
+  "srcHeight": 2048
+ },
+ "g_05": {
+  "cubeResolution": 1296,
+  "maxLevel": 3,
+  "tileResolution": 512,
+  "srcWidth": 4096,
+  "srcHeight": 2048
+ },
+ "g_06": {
+  "cubeResolution": 1296,
+  "maxLevel": 3,
+  "tileResolution": 512,
+  "srcWidth": 4096,
+  "srcHeight": 2048
+ },
+ "g_07": {
+  "cubeResolution": 1296,
+  "maxLevel": 3,
+  "tileResolution": 512,
+  "srcWidth": 4096,
+  "srcHeight": 2048
+ },
+ "g_08": {
+  "cubeResolution": 1296,
+  "maxLevel": 3,
+  "tileResolution": 512,
+  "srcWidth": 4096,
+  "srcHeight": 2048
+ },
+ "g_09": {
+  "cubeResolution": 1296,
+  "maxLevel": 3,
+  "tileResolution": 512,
+  "srcWidth": 4096,
+  "srcHeight": 2048
+ },
+ "g_10": {
+  "cubeResolution": 1296,
+  "maxLevel": 3,
+  "tileResolution": 512,
+  "srcWidth": 4096,
+  "srcHeight": 2048
+ },
+ "g_11": {
+  "cubeResolution": 1296,
+  "maxLevel": 3,
+  "tileResolution": 512,
+  "srcWidth": 4096,
+  "srcHeight": 2048
+ },
+ "g_12": {
+  "cubeResolution": 1296,
+  "maxLevel": 3,
+  "tileResolution": 512,
+  "srcWidth": 4096,
+  "srcHeight": 2048
+ },
+ "g_13": {
+  "cubeResolution": 1296,
+  "maxLevel": 3,
+  "tileResolution": 512,
+  "srcWidth": 4096,
+  "srcHeight": 2048
+ },
+ "g_14": {
+  "cubeResolution": 1296,
+  "maxLevel": 3,
+  "tileResolution": 512,
+  "srcWidth": 4096,
+  "srcHeight": 2048
+ },
+ "g_15": {
+  "cubeResolution": 1296,
+  "maxLevel": 3,
+  "tileResolution": 512,
+  "srcWidth": 4096,
+  "srcHeight": 2048
+ },
+ "g_16": {
+  "cubeResolution": 1296,
+  "maxLevel": 3,
+  "tileResolution": 512,
+  "srcWidth": 4096,
+  "srcHeight": 2048
+ },
+ "g_17": {
+  "cubeResolution": 1296,
+  "maxLevel": 3,
+  "tileResolution": 512,
+  "srcWidth": 4096,
+  "srcHeight": 2048
+ },
+ "g_18": {
+  "cubeResolution": 1296,
+  "maxLevel": 3,
+  "tileResolution": 512,
+  "srcWidth": 4096,
+  "srcHeight": 2048
+ },
+ "g_19": {
+  "cubeResolution": 1296,
+  "maxLevel": 3,
+  "tileResolution": 512,
+  "srcWidth": 4096,
+  "srcHeight": 2048
+ },
+ "g_20": {
+  "cubeResolution": 1296,
+  "maxLevel": 3,
+  "tileResolution": 512,
+  "srcWidth": 4096,
+  "srcHeight": 2048
+ }
+}
