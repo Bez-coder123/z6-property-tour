@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>3D preview</title>
+<title>3D model</title>
 <link rel="icon" href="data:,">
 <style>
 html,body{margin:0;height:100%;background:#1c1c1e;color:#fff;font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow:hidden}
@@ -26,12 +26,12 @@ canvas{display:block;touch-action:none}
 </style>
 <script type="importmap">{"imports":{"three":"./lib/three/three.module.min.js","three/addons/":"./lib/three/addons/","@sparkjsdev/spark":"./lib/spark/spark.module.min.js"}}</script>
 </head><body>
-<main id="wrap" aria-label="3D preview of the property">
+<main id="wrap" aria-label="3D model of the property">
 <div id="poster" role="img" aria-label="Still photo of the main room"></div>
 <div id="panel">
-  <h1>3D preview</h1>
-  <p id="lead">Look around the space in photoreal 3D. Nothing downloads until you tap.</p>
-  <button id="load" type="button">View 3D preview · 12 MB</button>
+  <h1>3D model</h1>
+  <p id="lead">Look around the space in 3D. Nothing downloads until you tap.</p>
+  <button id="load" type="button">View 3D model · 14 MB</button>
   <button id="retry" type="button" hidden>Try again</button>
   <div id="bar" aria-hidden="true"><i></i></div>
   <p id="status" role="status" aria-live="polite"></p>
@@ -39,10 +39,10 @@ canvas{display:block;touch-action:none}
 <div id="hint" hidden>Drag to look around · Pinch or scroll to zoom · Arrow keys turn, + and − zoom</div>
 </main>
 <script type="module">
-// 3D preview: Spark 2.4.0 + three.js 0.180 (both MIT), vendored locally. The splat loads only after a tap.
-const SPLAT = "./z6_splat.sog";          // 12.4 MB, SOG v2 (Spark reads it as a zip by extension + magic bytes)
+// 3D model: Spark 2.4.0 + three.js 0.180 (both MIT), vendored locally. The splat loads only after a tap.
+const SPLAT = "./z6_splat.sog";          // 14.0 MB, SOG v2 with 3 SH bands (Spark reads it as a zip by extension + magic bytes)
 const SPLAT_FALLBACK = "./z6_splat.spz"; // 16.0 MB, only fetched if the .sog fails to load
-// Start camera = Terrain's config, which matches the poster photo (pano 0061). No change needed.
+// Start camera matches the poster photo.
 const TARGET = [0.586, -0.015, 3.267];
 const START = [0.586, -0.015, 4.767];
 const panel = document.getElementById('panel'), btn = document.getElementById('load'), retry = document.getElementById('retry');
@@ -59,7 +59,7 @@ function fail(msg) {
 async function load() {
   if (busy) return; busy = true;
   btn.disabled = true; retry.hidden = true; btn.hidden = false;
-  btn.textContent = 'Loading 3D preview…';
+  btn.textContent = 'Loading 3D model…';
   document.getElementById('lead').textContent = 'This can take a moment on a slower connection.';
   bar.style.display = 'block'; st.textContent = 'Loading…';
   let THREE, OrbitControls, SparkRenderer, SplatMesh;
@@ -67,11 +67,11 @@ async function load() {
     THREE = await import('three');
     ({ OrbitControls } = await import('three/addons/controls/OrbitControls.js'));
     ({ SparkRenderer, SplatMesh } = await import('@sparkjsdev/spark'));
-  } catch (e) { console.error(e); return fail("The 3D preview couldn't start on this device or connection."); }
+  } catch (e) { console.error(e); return fail("The 3D model couldn't start on this device or connection."); }
   let renderer;
   try {
     renderer = new THREE.WebGLRenderer({ antialias: false });
-  } catch (e) { return fail("This device can't show 3D graphics, so the 3D preview isn't available."); }
+  } catch (e) { return fail("This device can't show 3D graphics, so the 3D model isn't available."); }
   try {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(wrap.clientWidth, wrap.clientHeight);
@@ -99,7 +99,7 @@ async function load() {
     wrap.prepend(renderer.domElement);
     const cv = renderer.domElement;
     cv.tabIndex = 0; cv.setAttribute('role', 'img');
-    cv.setAttribute('aria-label', '3D preview of the property. Drag or use the arrow keys to look around; pinch, scroll, plus or minus to zoom.');
+    cv.setAttribute('aria-label', '3D model of the property. Drag or use the arrow keys to look around; pinch, scroll, plus or minus to zoom.');
     cv.addEventListener('keydown', (e) => {
       const off = camera.position.clone().sub(controls.target);
       const sph = new THREE.Spherical().setFromVector3(off);
@@ -119,10 +119,10 @@ async function load() {
     window.__pv3d = { camera, controls, THREE, loaded: true };
     cv.focus();
     try { parent.postMessage({ type: 'pv3d-loaded' }, '*'); } catch (e) {}
-  } catch (e) { console.error(e); try { renderer.dispose(); } catch (x) {} fail("Sorry, the 3D preview couldn't load. Please check your connection and try again."); }
+  } catch (e) { console.error(e); try { renderer.dispose(); } catch (x) {} fail("Sorry, the 3D model couldn't load. Please check your connection and try again."); }
 }
 btn.addEventListener('click', load);
-retry.addEventListener('click', () => { btn.disabled = false; btn.textContent = 'View 3D preview · 12 MB'; load(); });
+retry.addEventListener('click', () => { btn.disabled = false; btn.textContent = 'View 3D model · 14 MB'; load(); });
 addEventListener('keydown', (e) => { if (e.key === 'Escape') { try { parent.postMessage({ type: 'pv3d-close' }, '*'); } catch (x) {} } });
 // Focus trap: Shift+Tab on the first control in this frame would leave the dialog (focus lands on BODY); hand focus to the parent's Close button instead.
 addEventListener('keydown', (e) => {

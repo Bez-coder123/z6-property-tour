@@ -1,7 +1,15 @@
-/* Z6 tour app (Forge, Dec 11 2026). Plain JS, no dependencies besides vendored Pannellum. */
+/* Z6 tour app. Plain JS, no dependencies besides vendored Pannellum. */
 (function () {
   "use strict";
   var T = window.TOUR, W = window.__WIRE3D || null, TILES = window.TOUR_TILES || {};
+  /* Feature flags. Set window.TOUR_FEATURES = { requestForm: true } (for example in data/tour.js) to turn a feature on.
+     requestForm: the "Request info" button and form (request-form.js). Off until a real contact line is supplied by the owner;
+     enable it only once that contact line exists and the form is wired to it. While off, request-form.js is never loaded and nothing of the form is in the page. */
+  var FEATURES = Object.assign({ requestForm: false }, window.TOUR_FEATURES || {});
+  var requestOn = !!FEATURES.requestForm;
+  /* One setting drives the Contact button: a tel:, mailto: or https: link. Empty means the button stays hidden (no contact has been given yet). */
+  var TOUR_CONFIG = Object.assign({ contact: "" }, window.TOUR_CONFIG || {});
+  var SHORTQ = matchMedia("(orientation:landscape) and (max-height:30rem)");
   var $ = function (id) { return document.getElementById(id); };
   var RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var byId = {}; T.scenes.forEach(function (s, i) { byId[s.id] = s; s.idx = i; });
@@ -14,27 +22,33 @@
   var num = function (v, d) { v = parseFloat(v); return isFinite(v) ? v : d; };
   document.title = T.title + " · 360° walkthrough"; $("title").textContent = T.title;
 
-  /* ---------- facts.json adapter: Dossier schema v1.x (facts_schema.md) + legacy placeholder + flat object ---------- */
+  /* ---------- facts.json adapter: structured schema v1.x + legacy sections format + flat object ---------- */
   var CAT = { location: "Location", ownership: "Ownership & title", legal: "Legal & parcel", size: "Lot & building size", building: "Building & construction", zoning: "Zoning & allowed uses", tax: "Taxes & value", flood: "Flood & hazards", environmental: "Environmental", utilities: "Utilities", permits: "Permits", schools: "Schools", hoa: "Association", easements: "Easements & restrictions", parking: "Parking & access", ada: "Accessibility", traffic: "Traffic & visibility", amenities: "Nearby", transit: "Walk & transit", airspace: "Drone airspace", systems: "Building systems", condition: "Condition", leases: "Leases & income", expenses: "Operating expenses", listing: "Listing & price", scan: "From the 3D tour" };
   var FactsAdapter = {
     adapt: function (raw) {
       if (!raw || typeof raw !== "object") return null;
-      if (raw.schema_version && Array.isArray(raw.facts)) return FactsAdapter.dossier(raw);
+      if (raw.schema_version && Array.isArray(raw.facts)) return FactsAdapter.structured(raw);
       if (raw.sections && Array.isArray(raw.sections)) return { title: (raw.property && raw.property.name) || T.title, subtitle: null, headsUp: [], known: raw.sections.map(function (s) { return { title: s.title, items: (s.items || []).filter(function (it) { return it.value != null && it.value !== ""; }).map(function (it) { return { label: it.label, value: it.value + (it.unit ? " " + it.unit : "") }; }) }; }).filter(function (s) { return s.items.length; }), ask: [], research: [] };
       return { title: T.title, subtitle: null, headsUp: [], known: [{ title: "Details", items: Object.keys(raw).filter(function (k) { return raw[k] != null && typeof raw[k] !== "object"; }).map(function (k) { return { label: k.replace(/_/g, " "), value: String(raw[k]) }; }) }], ask: [], research: [] };
     },
-    dossier: function (j) {
+    structured: function (j) {
       var major = parseInt(j.schema_version, 10); if (major !== 1) console.warn("facts schema " + j.schema_version + " not fully supported");
-      var p = j.property || {}, type = p.property_type, groups = {}, order = [], ask = [], research = [];
+      var p = j.property || {}, type = p.property_type, groups = {}, order = [], ask = [], research = [], glance = [], captured = null;
+      var PLAIN = { "legal.survey_available": "Recent land survey (ALTA)?", "environmental.phase1_esa": "Environmental site check (Phase I) on file?", "expenses.cam": "Shared building costs (CAM) per sq ft?" };
+      var SHORTL = { "scan.ceiling_height": "Ceiling height" };
+      var addr = p.matched_address || p.input_address; if (addr) glance.push({ label: "Address", value: addr });
+      if (type && type !== "unknown") glance.push({ label: "Type", value: type.charAt(0).toUpperCase() + type.slice(1) });
       (j.facts || []).forEach(function (f) {
         if (f.applies_to && type && type !== "unknown" && f.applies_to !== "both" && f.applies_to !== type) return;
-        if (f.status === "unknown" || f.value == null) { (f.source_type === "owner" ? ask : research).push({ id: f.id, label: f.label, how: f.how_to_get }); return; }
+        if (f.status === "unknown" || f.value == null) { (f.source_type === "owner" ? ask : research).push({ id: f.id, label: PLAIN[f.id] || f.label, how: f.how_to_get }); return; }
+        glance.push({ label: SHORTL[f.id] || String(f.label).replace(/\?$/, ""), value: f.display, estimate: f.status === "estimate" }); if (f.source_type === "scan" && f.as_of && !captured) captured = f.as_of;
         var c = f.category || "other"; if (!groups[c]) { groups[c] = []; order.push(c); }
         groups[c].push({ label: f.label, value: f.answer || f.display, short: f.display, estimate: f.status === "estimate", source: f.source_name, url: /^https?:\/\//.test(f.source_url || "") ? f.source_url : null, notes: f.notes });
       });
       return { title: p.matched_address || p.input_address || T.title, subtitle: p.property_type && p.property_type !== "unknown" ? p.property_type.charAt(0).toUpperCase() + p.property_type.slice(1) + " property" : null,
         headsUp: (j.heads_up || []).map(function (h) { return { title: h.title, detail: h.detail, severity: h.severity }; }),
-        known: order.map(function (c) { return { title: CAT[c] || c, items: groups[c] }; }), ask: ask, research: research };
+        known: order.map(function (c) { return { title: CAT[c] || c, items: groups[c] }; }), ask: ask, research: research,
+        glance: glance.concat(captured ? [{ label: "Captured", value: new Date(captured + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) }] : []) };
     }
   };
   window.TourFacts = FactsAdapter;
@@ -42,21 +56,24 @@
   function renderFacts(f) {
     var box = $("facts"); box.textContent = ""; box.className = "facts";
     if (!f) { el("p", null, "Property details are on the way.", box); return; }
-    if (f.title && f.title !== T.title) el("p", "addr", f.title, box);
-    if (f.subtitle) el("p", "sub", f.subtitle, box);
+    function valText(dd, v) { var m = /^(.*\S)\s+(\([^()]*\))$/.exec(String(v == null ? "" : v)); var sp = el("span", "val", m ? m[1] + " " : v, dd); if (m) el("span", "nw", m[2], sp); }
+    var gl = f.glance || [];
+    if (gl.length) { el("h3", "glh", "At a glance", box); var g = el("dl", "glance", null, box);
+      gl.forEach(function (it) { var row = el("div", "grow", null, g); el("dt", null, it.label, row); var dd = el("dd", null, null, row); valText(dd, it.value); if (it.estimate) el("span", "badge", "Estimate", dd); }); }
+    else if (f.title && f.title !== T.title) el("p", "addr", f.title, box);
     if (f.headsUp.length) { el("h3", null, "Good to know", box); f.headsUp.forEach(function (h) { var d = el("details", "heads " + (h.severity || ""), null, box); el("summary", null, h.title, d); el("p", null, h.detail, d); }); }
-    f.known.forEach(function (sec, i) {
-      var d = el("details", "sec", null, box); if (i < 3) d.open = true; var sm = el("summary", null, null, d); el("span", null, sec.title, sm); el("span", "count", sec.items.length, sm);
+    f.known.forEach(function (sec) {
+      var d = el("details", "sec", null, box); var sm = el("summary", null, null, d); el("span", null, sec.title, sm); el("span", "count", sec.items.length, sm);
       var dl = el("dl", null, null, d);
-      sec.items.forEach(function (it) { var row = el("div", "row fact", null, dl); el("dt", null, it.label, row); var dd = el("dd", null, it.value, row);
+      sec.items.forEach(function (it) { var row = el("div", "row fact", null, dl); el("dt", null, it.label, row); var dd = el("dd", null, null, row); valText(dd, it.value);
         if (it.estimate || it.url) { var m = el("span", "meta", null, dd); if (it.estimate) el("span", "badge", "Estimate", m); if (it.url) { var a = el("a", null, "Source", m); a.href = it.url; a.target = "_blank"; a.rel = "noopener"; a.setAttribute("aria-label", "Source: " + (it.source || "record") + " (opens in a new tab)"); } } });
     });
     if (f.ask.length) {
-      el("h3", null, "Ask the owner", box); var card = el("div", "ask", null, box);
-      el("p", "sub", "These haven't been confirmed yet. Send them over and we'll get answers for you.", card);
-      var ul = el("ul", null, null, card); f.ask.forEach(function (q) { el("li", null, q.label, ul); });
-      var btn = el("button", "pill", "Ask about these", card); btn.type = "button";
-      btn.onclick = function () { openRequest("I'd like to know:\n" + f.ask.slice(0, 8).map(function (q) { return "• " + q.label; }).join("\n")); };
+      var dq = el("details", "sec ask", null, box); var sq = el("summary", null, null, dq); el("span", null, requestOn ? "Ask the owner" : "Still to confirm", sq); el("span", "count", f.ask.length, sq);
+      el("p", "sub", requestOn ? "These haven't been confirmed yet. Send them over and we'll get answers for you." : "These haven't been confirmed yet.", dq);
+      var ul = el("ul", null, null, dq); f.ask.forEach(function (q) { el("li", null, q.label, ul); });
+      if (requestOn) { var btn = el("button", "pill", "Ask about these", dq); btn.type = "button";
+      btn.onclick = function () { openRequest("I'd like to know:\n" + f.ask.slice(0, 8).map(function (q) { return "• " + q.label; }).join("\n")); }; }
     }
     if (f.research.length) { var d2 = el("details", "sec research", null, box); var s2 = el("summary", null, null, d2); el("span", null, "Still being looked up", s2); el("span", "count", f.research.length, s2);
       var ul2 = el("ul", null, null, d2); f.research.forEach(function (q) { el("li", null, q.label, ul2); }); }
@@ -69,17 +86,16 @@
     src.then(function (j) { renderFacts(FactsAdapter.adapt(j)); });
   }
 
-  /* ---------- Room cards (Lumen cards.json) ---------- */
+  /* ---------- Room cards ---------- */
   function renderCard() {
     var c = (window.TOUR_CARDS || {})[cur], box = $("roomCard"); box.textContent = "";
     if (!c) { el("p", null, "More about this space is on the way.", box); return; }
     el("p", "eyebrow", label(byId[cur]), box); el("h3", "headline", c.headline, box); if (c.note) el("p", null, c.note, box);
-    if (c.highlights && c.highlights.length) { var ul = el("ul", "hl", null, box); c.highlights.forEach(function (h) { el("li", null, h, ul); }); }
     if (c.fields && c.fields.length) { var dl = el("dl", null, null, box); c.fields.forEach(function (f) { var row = el("div", "row", null, dl); el("dt", null, f.label, row); el("dd", null, f.value, row); }); }
   }
 
   /* ---------- measure data: camera height above floor (scan units are metres) ---------- */
-  /* Scale: Atlas fused metres-per-tour-unit (data/scale.js). Camera height = (stop y - floor y) x k. */
+  /* Scale: fused metres-per-tour-unit (data/scale.js). Camera height = (stop y - floor y) x k. */
   var SC = window.TOUR_SCALE || null, K = SC ? SC.k : null;
   function camHeight(id) { if (!K || !W || !W.stops || !W.stops[id]) return null; var fy = typeof SC.floor_y === "number" ? SC.floor_y : W.floor; var h = (W.stops[id][1] - fy) * K; return h > 0.4 && h < 5 ? h : null; }
   function ftinRaw(m) { var inch = Math.round(m * 39.3701); return Math.floor(inch / 12) + " ft " + (inch % 12) + " in"; }
@@ -90,10 +106,16 @@
   var arrowSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg>';
   function hsTip(div, a) {
     var t = byId[a.target];
-    div.setAttribute("role", "button"); div.tabIndex = 0;
+    div.setAttribute("role", "button"); div.tabIndex = 0; div.setAttribute("data-yaw", a.yaw);
     var dist = K && a.distance_m ? " · about " + Math.max(1, Math.round(a.distance_m * K * 3.281)) + " ft" : "";
-    div.setAttribute("aria-label", "Walk to " + label(t) + (dist ? ", about " + Math.max(1, Math.round(a.distance_m * K * 3.281)) + " feet" : ""));
-    div.innerHTML = '<div class="ring">' + arrowSvg + '</div><div class="tip" aria-hidden="true"></div>'; div.querySelector(".tip").textContent = label(t) + dist;
+    var nm = label(t), pill = (window.TOUR_ROOMS_SHORT || {})[t.id] || nm;
+    /* The accessible name must contain the text the pill shows (voice control says what it sees), so add the short name when the full name does not already include it.
+       Plain words, not brackets: name-matching tools ignore bracketed text. */
+    var flat = function (x) { return " " + x.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim() + " "; };
+    var named = flat(nm).indexOf(flat(pill)) < 0 ? nm + ", shown as " + pill : nm;
+    div.setAttribute("aria-label", "Walk to " + named + (dist ? ", about " + Math.max(1, Math.round(a.distance_m * K * 3.281)) + " feet" : ""));
+    div.innerHTML = '<div class="ring">' + arrowSvg + '</div><div class="tip" aria-hidden="true"></div><div class="lbl" aria-hidden="true"></div>'; div.querySelector(".tip").textContent = label(t) + dist;
+    div.querySelector(".lbl").textContent = (window.TOUR_ROOMS_SHORT || {})[t.id] || label(t);  /* short room name from the room data, shown when arrows sit close together */
     div.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); go(a.target, a.targetYaw); } });
   }
   /* file:// support: WebGL rejects file:// images, so tiles come from per-stop JS bundles as data URIs. */
@@ -146,8 +168,8 @@
   function onLoaded() {
     if (!loading) return; loading = false; $("poster").hidden = true;
     if (pending) { var p = pending; pending = null; if (p[0] !== cur) { go.apply(null, p); return; } }
-    var ok = !!camHeight(cur); $("btnMeasure").disabled = !ok;
-    $("btnMeasure").setAttribute("aria-label", ok ? "Measure (approximate)" : "Measuring isn't available in this room");
+    var ok = !!camHeight(cur); $("btnMeasure").disabled = !ok; $("btnMeasureTop").disabled = !ok; $("btnMeasureTop").setAttribute("aria-label", ok ? "Measure (approximate)" : "Measure (not in this room)");
+    $("btnMeasure").querySelector(".badge").textContent = ok ? (SC && SC.measured ? "Measured" : "Approximate") : "Not in this room";
     if (!ok && measuring) setMeasure(false);
   }
   window.tourGo = go; window.tourState = function () { return { cur: cur, loading: loading, pending: !!pending, viewer: viewer }; };
@@ -155,13 +177,20 @@
   /* ---------- UI updates ---------- */
   function updateUI() {
     var s = byId[cur];
-    $("stopLabel").textContent = label(s); $("stopCount").textContent = (s.idx + 1) + " of " + N;
-    document.querySelectorAll("#stopGrid .card").forEach(function (b) { if (b.dataset.id === cur) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current"); });
+    fitHead(s); $("stopCount").textContent = (s.idx + 1) + " of " + N;
+    document.querySelectorAll("#stopGrid .card, #stripList .sth").forEach(function (b) { if (b.dataset.id === cur) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current"); });
+    scrollStrip();
     if (!$("p-plan").hidden) { if (planMode === "2d") buildPlan(); else { zoomPlanList(); if (m3) m3.mark(); } }
     if (!$("p-room").hidden) renderCard();
     live(label(s) + ", view " + (s.idx + 1) + " of " + N + ".");
     syncUrl();
   }
+  /* r12b: below 360 px the top bar shows the short room name, so its height stays steady while walking; a no-break space keeps "·" with the word before it */
+  /* r12c: the top bar is always one line and one height: the full room name if it fits, else the short name, else an ellipsis (below 360 px the short name comes first) */
+  function fitHead(s) { var el = $("stopLabel"), full = label(s), sh = (window.TOUR_ROOMS_SHORT || {})[s.id] || full, c = innerWidth < 360 ? [sh] : [full, sh];
+    for (var i = 0; i < c.length; i++) { el.textContent = c[i].replace(/ · /g, "\u00a0· "); if (el.scrollWidth <= el.clientWidth + 1) break; } }
+  function refitHead() { if (cur) fitHead(byId[cur]); }
+  addEventListener("resize", refitHead); if (document.fonts && document.fonts.ready) document.fonts.ready.then(refitHead); setTimeout(refitHead, 700);
   var urlT = 0;
   function syncUrl() { clearTimeout(urlT); urlT = setTimeout(function () { history.replaceState(null, "", shareUrl()); }, 400); }
   function shareUrl() {
@@ -188,7 +217,17 @@
     p.setAttribute("aria-label", "Open photo " + (s.idx + 1) + " of " + N + ", " + label(s));
     p.onclick = function () { openLightbox(s.idx, p); };
     li2.appendChild(p); $("photoGrid").appendChild(li2);
+    var li3 = document.createElement("li"), t = document.createElement("button");
+    t.type = "button"; t.className = "sth"; t.dataset.id = s.id; t.setAttribute("aria-label", (s.idx + 1) + ", " + label(s));
+    t.innerHTML = '<img src="gallery/' + s.id + '-sm.webp" width="640" height="360" loading="lazy" decoding="async" alt="">';
+    t.onclick = function () { go(s.id); };
+    li3.appendChild(t); $("stripList").appendChild(li3);
   });
+  /* Filmstrip (replaces the "1 of 20" pill): thumbnails with the current room outlined; the chevron collapses it to a slim previous / next pill. */
+  function scrollStrip() { var l = $("stripList"), b = l.querySelector('.sth[aria-current="true"]'); if (!b || $("strip").classList.contains("collapsed") || !l.clientWidth) return; var li = b.parentNode; l.scrollLeft = Math.max(0, li.offsetLeft - (l.clientWidth - li.offsetWidth) / 2); }
+  function setStrip(open) { $("strip").classList.toggle("collapsed", !open); var t = $("stripToggle"); t.setAttribute("aria-expanded", open ? "true" : "false"); t.setAttribute("aria-label", open ? "Hide filmstrip" : "Show filmstrip"); if (open) scrollStrip(); }
+  $("stripToggle").onclick = function () { setStrip($("strip").classList.contains("collapsed")); };
+  setStrip(!SHORTQ.matches && innerWidth >= 360);  /* r12b: collapsed on short landscape and below 360 px; the chevron reopens it */
 
   /* ---------- Floor plan: scan walls, dots at true positions, crowded spots grouped into chips (tap to zoom) ---------- */
   var cone = null, planZoom = null, PL = { pos: {}, full: null, labels: [] };
@@ -197,14 +236,32 @@
       T.scenes.forEach(function (s) { if (W.stops[s.id]) PL.pos[s.id] = [W.stops[s.id][0], W.stops[s.id][2]]; });
       var b = W.bounds.slice(); (W.labels || []).forEach(function (l) { b[1] = Math.min(b[1], l.pos[2] - 0.6); b[3] = Math.max(b[3], l.pos[2] + 0.6); });
       PL.full = [b[0] - 1.2, b[1] - 1.2, b[2] + 1.2, b[3] + 1.2];
+      var tb = W.bounds, tm = 0.04 * Math.max(tb[2] - tb[0], tb[3] - tb[1]) + 0.35; PL.tight = [tb[0] - tm, tb[1] - tm, tb[2] + tm, tb[3] + tm];
       PL.labels = (W.rooms || []).concat(W.labels || []).map(function (r) { return { text: /^Room \(stop/.test(r.text) ? "Fitting room" : r.text, x: r.pos[0], y: r.pos[2] }; });
     } else { T.scenes.forEach(function (s) { if (s.map) PL.pos[s.id] = [s.map.x * 20, s.map.y * 20]; }); PL.full = [-1, -1, 21, 21]; }
   })();
   function planShort(s) { return (window.TOUR_ROOMS_SHORT || {})[s.id] || label(s); }
+  function centerCur(cl) { cl.scrollLeft = 0; cl.scrollTop = 0; var cc = cl.querySelector(".cur"); if (!cc || !cl.clientWidth) return;
+    if (getComputedStyle(cl).flexDirection === "column") { cl.scrollTop = Math.max(0, cc.getBoundingClientRect().top - cl.getBoundingClientRect().top - (cl.clientHeight - cc.offsetHeight) / 2); chipFade(); return; } /* r12b: short landscape stop list */
+    cl.scrollLeft = Math.max(0, cc.getBoundingClientRect().left - cl.getBoundingClientRect().left - (cl.clientWidth - cc.offsetWidth) / 2); chipFade(); }
+  /* r12b: edge fades on the short-landscape stop list show that it scrolls */
+  /* r12c: zoomed row: stay left-aligned (nothing cut at the left) unless the current chip would be out of view; then scroll just far enough to show it */
+  function revealCur(cl) { cl.scrollLeft = 0; cl.scrollTop = 0; var cc = cl.querySelector(".cur"); if (cc && cl.clientWidth) { var cr = cl.getBoundingClientRect(), r = cc.getBoundingClientRect();
+    if (getComputedStyle(cl).flexDirection === "column") { if (r.bottom > cr.bottom - 4) cl.scrollTop = r.bottom - cr.bottom + 28; } else if (r.right > cr.right - 8) cl.scrollLeft = r.right - cr.right + 28; } chipFade(); }
+  function chipFade() { var c = $("planChips"), col = getComputedStyle(c).flexDirection === "column", vis = c.clientWidth > 0;
+    var v = vis && col && c.scrollHeight > c.clientHeight + 1, h = vis && !col && c.scrollWidth > c.clientWidth + 1;
+    c.classList.toggle("fade-b", v && c.scrollTop + c.clientHeight < c.scrollHeight - 2); c.classList.toggle("fade-t", v && c.scrollTop > 2);
+    c.classList.toggle("fade-r", h && c.scrollLeft + c.clientWidth < c.scrollWidth - 2); c.classList.toggle("fade-l", h && c.scrollLeft > 2); }
+  $("planChips").addEventListener("scroll", chipFade, { passive: true });
+  /* r12c: the fades follow the row whenever its chips or its size change (zoom, stop change, rotation) */
+  (function () { var q = 0, again = function () { cancelAnimationFrame(q); q = requestAnimationFrame(chipFade); };
+    if (window.MutationObserver) new MutationObserver(again).observe($("planChips"), { childList: true, attributes: true, attributeFilter: ["hidden"] });
+    if (window.ResizeObserver) new ResizeObserver(again).observe($("planChips")); addEventListener("resize", again); })();
   function buildPlan() {
     var svg = $("plan"), NS = "http://www.w3.org/2000/svg"; svg.textContent = "";
     var mk = function (t, a, p) { var e = document.createElementNS(NS, t); for (var k in a) e.setAttribute(k, a[k]); (p || svg).appendChild(e); return e; };
-    var vb = planZoom ? planZoom.vb : PL.full, vw = vb[2] - vb[0], vh = vb[3] - vb[1];
+    var mini = !planZoom && (innerWidth < 380 || matchMedia("(orientation:landscape) and (max-height:30rem)").matches);
+    var vb = planZoom ? planZoom.vb : (mini && PL.tight ? PL.tight : PL.full), vw = vb[2] - vb[0], vh = vb[3] - vb[1];
     svg.setAttribute("viewBox", vb[0] + " " + vb[1] + " " + vw + " " + vh);
     var br = svg.getBoundingClientRect(), ppu = br.width ? Math.min(br.width / vw, (br.height || 1e9) / vh) : 360 / vw, px = function (n) { return n / ppu; };
     svg.style.setProperty("--u", px(1));
@@ -216,6 +273,33 @@
     var R = px(23), groups = [];
     ids.forEach(function (id) { var p = PL.pos[id], hit = groups.filter(function (g) { return g.some(function (o) { return Math.hypot(PL.pos[o][0] - p[0], PL.pos[o][1] - p[1]) < 2 * R; }); });
       var g = [id]; hit.forEach(function (h) { g = g.concat(h); groups.splice(groups.indexOf(h), 1); }); groups.push(g); });
+    if (planZoom) groups = ids.map(function (id) { return [id]; });
+    svg.classList.toggle("mini", mini);
+    function fillStops(list) { // one scrollable row with every stop, so the sheet itself never needs to scroll to reach a view
+      var cl = $("planChips"); cl.textContent = ""; cl.hidden = false; cl.classList.add("row");
+      list.forEach(function (id) { var c = document.createElement("button"); c.type = "button"; c.className = "chipbtn" + (id === cur ? " cur" : ""); c.textContent = (byId[id].idx + 1) + " · " + planShort(byId[id]);
+        if (id === cur) c.setAttribute("aria-current", "true"); c.onclick = function () { go(id); }; cl.appendChild(c); });
+      centerCur(cl);
+    }
+    if (!planZoom && groups.length < 2 && ids.length > 1) { // plan too small to give every stop its own 46 px target: the dense cluster becomes one tappable count badge that zooms in, the other stops are plain dots, the chip row below chooses any view
+      var Rf = px(12), cl2 = [];
+      ids.forEach(function (id) { var p = PL.pos[id], hit = cl2.filter(function (g) { return g.some(function (o) { return Math.hypot(PL.pos[o][0] - p[0], PL.pos[o][1] - p[1]) < 2 * Rf; }); });
+        var g = [id]; hit.forEach(function (h) { g = g.concat(h); cl2.splice(cl2.indexOf(h), 1); }); cl2.push(g); });
+      cl2.forEach(function (g) {
+        if (g.length >= 3) {
+          var x = 0, y = 0; g.forEach(function (id) { x += PL.pos[id][0]; y += PL.pos[id][1]; }); x /= g.length; y /= g.length;
+          var names = g.map(function (id) { return planShort(byId[id]); });
+          var bg = mk("g", { class: "dot chip", tabindex: "0", role: "button", "data-ids": g.join(" "), "aria-label": "+" + g.length + " views here: " + names.join(", ") + ". Zoom in" });
+          mk("circle", { class: "hit", cx: x, cy: y, r: px(24) }, bg); mk("circle", { class: "v", cx: x, cy: y, r: px(13) }, bg);
+          var tx = mk("text", { x: x, y: y, "font-size": px(11) }, bg); tx.textContent = "+" + g.length;
+          var zoom = function () { zoomPlan(g); }; bg.addEventListener("click", zoom); bg.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); zoom(); } });
+          if (g.indexOf(cur) >= 0) { bg.classList.add("cur"); bg.setAttribute("aria-current", "true"); }
+          g.forEach(function (id) { PL.pos[id + "_draw"] = [x, y]; });
+        } else g.forEach(function (id) { var dg = mk("g", { class: "dot mini" + (id === cur ? " cur" : ""), "aria-hidden": "true" }); mk("circle", { class: "v", cx: PL.pos[id][0], cy: PL.pos[id][1], r: px(id === cur ? 6 : 4.5) }, dg); PL.pos[id + "_draw"] = PL.pos[id]; });
+      });
+      PL.items = []; fillStops(ids);
+      return;
+    }
     // centroids, then push apart any two items that still collide
     var items = groups.map(function (g) { var x = 0, y = 0; g.forEach(function (id) { x += PL.pos[id][0]; y += PL.pos[id][1]; }); return { ids: g, x: x / g.length, y: y / g.length }; });
     for (var it = 0; it < 80; it++) items.forEach(function (A, i) { items.slice(i + 1).forEach(function (B) { var dx = B.x - A.x, dy = B.y - A.y, d = Math.hypot(dx, dy) || 0.001, m = 2 * R + px(2);
@@ -232,23 +316,30 @@
       if (I.ids.indexOf(cur) >= 0) { g.classList.add("cur"); g.setAttribute("aria-current", "true"); }
       I.ids.forEach(function (id) { PL.pos[id + "_draw"] = [I.x, I.y]; });
     });
-    PL.items = items; placeLabels(svg, mk, items, vb, px);
+    PL.items = items; if (!mini) placeLabels(svg, mk, items, vb, px);
     // chips list (room buttons) when zoomed
-    var chips = $("planChips"); chips.textContent = ""; chips.hidden = !planZoom;
+    var chips = $("planChips"); chips.textContent = ""; chips.classList.add("row"); chips.hidden = !planZoom;
+    if (mini) fillStops(ids);
     if (planZoom) {
-      var back = document.createElement("button"); back.type = "button"; back.className = "pill ghost"; back.textContent = "Show whole plan"; back.onclick = function () { planZoom = null; buildPlan(); $("plan").focus(); };
-      chips.appendChild(back);
-      planZoom.ids.forEach(function (id) { var c = document.createElement("button"); c.type = "button"; c.className = "chipbtn" + (id === cur ? " cur" : ""); c.textContent = (byId[id].idx + 1) + " · " + planShort(byId[id]);
+      var back = document.createElement("button"); back.type = "button"; back.className = "pill ghost"; back.setAttribute("aria-label", "Show whole plan"); back.innerHTML = '<span class="sw">Show </span>whole plan'; back.onclick = function () { planZoom = null; buildPlan(); $("plan").focus(); };
+      chips.appendChild(back); chips.scrollLeft = 0;
+      planZoom.ids.slice().sort(function (a, b) { return byId[a].idx - byId[b].idx; }).forEach(function (id) { var c = document.createElement("button"); c.type = "button"; c.className = "chipbtn" + (id === cur ? " cur" : ""); c.textContent = (byId[id].idx + 1) + " · " + planShort(byId[id]);
         if (id === cur) c.setAttribute("aria-current", "true"); c.onclick = function () { go(id); }; chips.appendChild(c); });
+      revealCur(chips);  /* r12c: the current chip is scrolled into view when it is in the zoomed group */
     }
   }
   function zoomPlan(ids) {
     var xs = ids.map(function (id) { return PL.pos[id][0]; }), ys = ids.map(function (id) { return PL.pos[id][1]; });
-    var cx = (Math.min.apply(0, xs) + Math.max.apply(0, xs)) / 2, cy = (Math.min.apply(0, ys) + Math.max.apply(0, ys)) / 2;
-    var fw = PL.full[2] - PL.full[0], fh = PL.full[3] - PL.full[1], w = Math.max(3.2, (Math.max.apply(0, xs) - Math.min.apply(0, xs)) * 1.8, (Math.max.apply(0, ys) - Math.min.apply(0, ys)) * 1.8 * fw / fh), h = w * fh / fw;
+    var x0 = Math.min.apply(0, xs), x1 = Math.max.apply(0, xs), y0 = Math.min.apply(0, ys), y1 = Math.max.apply(0, ys), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    var F = PL.full, fw = F[2] - F[0], fh = F[3] - F[1], br = $("plan").getBoundingClientRect(), CW = br.width || 340, CH = br.height || 300;
+    var md = Infinity; ids.forEach(function (a, k) { ids.slice(k + 1).forEach(function (b) { md = Math.min(md, Math.hypot(PL.pos[a][0] - PL.pos[b][0], PL.pos[a][1] - PL.pos[b][1])); }); });
+    var P0 = Math.min(CW / fw, CH / fh), ppu = Math.max(1.6 * P0, Math.min(56 / Math.max(md, 0.05), 12 * P0));
+    var k = Math.max(1, (x1 - x0 + 120 / ppu) * ppu / CW, (y1 - y0 + 120 / ppu) * ppu / CH); ppu /= k; ppu = Math.max(ppu, 1.25 * P0);
+    var w = CW / ppu, h = CH / ppu;
+    cx = w >= fw ? (F[0] + F[2]) / 2 : Math.min(Math.max(cx, F[0] + w / 2), F[2] - w / 2); cy = h >= fh ? (F[1] + F[3]) / 2 : Math.min(Math.max(cy, F[1] + h / 2), F[3] - h / 2);
     planZoom = { ids: ids, vb: [cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2] }; buildPlan();
     live("Zoomed in on " + ids.length + " views. Choose one below.");
-    var first = $("planChips").querySelector(".chipbtn"); if (first) first.focus();
+    var first = $("planChips").querySelector(".chipbtn"); if (first) first.focus({ preventScroll: true });
   }
   /* Label placement: 16 directions x radii; reject collisions with targets, labels and the plan edge; leader line when moved. */
   function placeLabels(svg, mk, items, vb, px) {
@@ -290,13 +381,13 @@
     $("plan").style.display = m === "2d" ? "" : "none"; $("plan3d").hidden = m !== "3d"; $("planNote").hidden = m !== "2d";
     if (m === "3d") { start3d(); if (!planZoom) zoomPlanList(); } else { buildPlan(); }
   }
-  function zoomPlanList() { var chips = $("planChips"); chips.hidden = false; chips.textContent = "";
-    T.scenes.forEach(function (s) { var c = document.createElement("button"); c.type = "button"; c.className = "chipbtn" + (s.id === cur ? " cur" : ""); c.textContent = (s.idx + 1) + " · " + planShort(s); if (s.id === cur) c.setAttribute("aria-current", "true"); c.onclick = function () { go(s.id); }; chips.appendChild(c); }); }
+  function zoomPlanList() { var chips = $("planChips"); chips.hidden = false; chips.textContent = ""; chips.classList.add("row");
+    T.scenes.forEach(function (s) { var c = document.createElement("button"); c.type = "button"; c.className = "chipbtn" + (s.id === cur ? " cur" : ""); c.textContent = (s.idx + 1) + " · " + planShort(s); if (s.id === cur) c.setAttribute("aria-current", "true"); c.onclick = function () { go(s.id); }; chips.appendChild(c); }); centerCur(chips); }
   function start3d() {
     if (m3) { m3.mark(); return; }
     m3 = { mark: function () {} };
-    var sc = document.createElement("script"); sc.src = "lib/three-map.js"; sc.onerror = function () { $("plan3dMsg").textContent = "3D view unavailable on this device."; };
-    sc.onload = function () { try { init3d(); } catch (e) { console.error(e); $("plan3dMsg").textContent = "3D view unavailable on this device."; } }; document.head.appendChild(sc);
+    var sc = document.createElement("script"); sc.src = "lib/three-map.js"; sc.onerror = function () { $("plan3dMsg").textContent = "3D plan unavailable on this device."; };
+    sc.onload = function () { try { init3d(); } catch (e) { console.error(e); $("plan3dMsg").textContent = "3D plan unavailable on this device."; } }; document.head.appendChild(sc);
   }
   function init3d() {
     var X = window.THREE_MAP, cv = $("plan3dc"), wrap = $("plan3d");
@@ -334,18 +425,75 @@
   var isPhone = function () { return innerWidth < 768; };
   function showPanel(name, focus) {
     var prevPanel = openPanel;
-    openPanel = name; $("sheet").hidden = false; document.body.classList.add("sheet-open");
+    openPanel = name; $("sheet").hidden = false; document.body.classList.add("sheet-open"); document.body.classList.toggle("plan-open", name === "plan");
+    if (prevPanel !== name) setFull(name === "plan");
     $("sheetTitle").textContent = titles[name];
     ["stops", "plan", "facts", "photos", "room"].forEach(function (n) { $("p-" + n).hidden = n !== name; });
-    if (prevPanel !== name) document.querySelector("#sheet .sheetbody").scrollTop = 0; /* a new panel always starts at its top, so 2D/3D/3D preview controls are never scrolled out of view */
+    if (prevPanel !== name) document.querySelector("#sheet .sheetbody").scrollTop = 0; /* a new panel always starts at its top, so the 2D / 3D plan / 3D model controls are never scrolled out of view */
     $("btnRoom").setAttribute("aria-expanded", name === "room" ? "true" : "false");
     document.querySelectorAll(".tab").forEach(function (t) { t.setAttribute("aria-expanded", t.dataset.panel === name ? "true" : "false"); });
     if (name === "facts") loadFacts(); if (name === "plan") setPlanMode(planMode); if (name === "room") renderCard();
+    applyModal();
     if (focus) $("sheetTitle").setAttribute("tabindex", "-1"), $("sheetTitle").focus();
   }
-  function closeSheet() { openPanel = null; $("sheet").hidden = true; document.body.classList.remove("sheet-open"); document.querySelectorAll(".tab").forEach(function (t) { t.setAttribute("aria-expanded", "false"); }); if (lastTab) lastTab.focus(); }
-  document.querySelectorAll(".tab").forEach(function (t) { t.onclick = function () { lastTab = t; if (openPanel === t.dataset.panel) closeSheet(); else { if (measuring) setMeasure(false); showPanel(t.dataset.panel, true); } }; });
+  function closeSheet() { openPanel = null; $("sheet").hidden = true; document.body.classList.remove("sheet-open", "plan-open"); setFull(false); document.querySelectorAll(".tab").forEach(function (t) { t.setAttribute("aria-expanded", "false"); }); applyModal(); if (lastTab) lastTab.focus(); }
+  document.querySelectorAll(".tab").forEach(function (t) { t.onclick = function () { lastTab = t; if (openPanel === t.dataset.panel) closeSheet(); else { var sw = !!openPanel; if (measuring) setMeasure(false); showPanel(t.dataset.panel, !sw); } };  /* r12b: with a sheet open, a tab switches straight to its sheet and keeps focus on the tab */ });
   $("sheetClose").onclick = closeSheet;
+  /* Phone bottom sheet: a grabber, a half-height rest and a full height (the plan opens full); drag the grabber or header to resize, drag down to close.
+     The grabber is a real button, so keyboard and screen-reader users toggle half / full without dragging; Esc and the close button still close. */
+  function sheetMode() { return isPhone() && !SHORTQ.matches; }
+  function setFull(on) { $("sheet").classList.toggle("full", !!on); $("sheetGrab").setAttribute("aria-label", on ? "Make panel smaller" : "Make panel larger"); }
+  var sdrag = null;
+  $("sheetGrab").onclick = function () { if (sdrag && sdrag.moved) return; setFull(!$("sheet").classList.contains("full")); };
+  $("sheet").addEventListener("pointerdown", function (e) {
+    if (!sheetMode() || !e.target.closest(".sheethead, .grabber") || e.target.closest("#sheetClose")) return;
+    sdrag = { y: e.clientY, h: $("sheet").getBoundingClientRect().height, moved: false, full: $("sheet").classList.contains("full") }; $("sheet").classList.add("dragging"); try { $("sheet").setPointerCapture(e.pointerId); } catch (x) {}
+  });
+  $("sheet").addEventListener("pointermove", function (e) { if (!sdrag) return; var dy = e.clientY - sdrag.y; if (Math.abs(dy) > 6) sdrag.moved = true; if (sdrag.moved) $("sheet").style.height = Math.max(96, sdrag.h - dy) + "px"; });
+  function endDrag() { if (!sdrag) return; var h = $("sheet").getBoundingClientRect().height, d = sdrag; $("sheet").style.height = ""; $("sheet").classList.remove("dragging");
+    /* r12b: one rule at every width: a drag of more than 10% of the screen (at least 48 px) moves one step (full -> half -> closed, or half -> full); less snaps back */
+    if (d.moved) { var dy = d.h - h, TH = Math.max(48, innerHeight * 0.1);
+      if (dy > TH) { if (d.full && h >= innerHeight * 0.28) setFull(false); else closeSheet(); }
+      else if (dy < -TH) setFull(true); else setFull(d.full); } setTimeout(function () { sdrag = null; }, 0); }
+  $("sheet").addEventListener("pointerup", endDrag); $("sheet").addEventListener("pointercancel", endDrag);
+  if (window.ResizeObserver) { var roT = 0; var roW = 0, roH = 0; new ResizeObserver(function (en) { var r = en[0].contentRect; if (Math.abs(r.width - roW) < 1 && Math.abs(r.height - roH) < 1) return; roW = r.width; roH = r.height;
+    if (!$("p-plan").hidden && planMode === "2d") { clearTimeout(roT); roT = setTimeout(function () {
+      /* rebuilding the plan re-creates its buttons, so keep keyboard focus on the same control */
+      var Q = "#p-plan button, #p-plan [tabindex]", all = [].slice.call(document.querySelectorAll(Q)), i = all.indexOf(document.activeElement), lab = i >= 0 ? (document.activeElement.getAttribute("aria-label") || document.activeElement.textContent) : null;
+      buildPlan();
+      if (i >= 0) { var now = [].slice.call(document.querySelectorAll(Q)), m = now.filter(function (e) { return (e.getAttribute("aria-label") || e.textContent) === lab; })[0] || now[i]; if (m) m.focus({ preventScroll: true }); }
+    }, 60); } }).observe($("plan")); }
+  /* Phone-width sheets cover the screen, so they behave as modal dialogs: everything behind is inert, Tab loops inside the
+     sheet, and Esc closes it and returns focus to the control that opened it. At 768px and wider the panel is a side panel
+     next to the tour (the Plan panel is open on load), so it stays non-modal there. */
+  var BG_SEL = ["#stage", "header.top", "#measureBar", "#strip"];  /* r12b: the tab bar stays live so a tab switches sheets */
+  function applyModal() {
+    var on = !!openPanel && isPhone();
+    BG_SEL.forEach(function (q) { var e = document.querySelector(q); if (e) { if (on) e.setAttribute("inert", ""); else e.removeAttribute("inert"); } });
+    $("sheet").setAttribute("aria-modal", "false");  /* r12b: the tab bar stays usable next to the sheet, so the sheet is not modal; the tour behind is still inert */
+  }
+  addEventListener("resize", applyModal);
+  function sheetFocusables() {
+    return Array.prototype.slice.call($("sheet").querySelectorAll('button, [href], input, select, textarea, summary, canvas[tabindex], [tabindex]:not([tabindex="-1"])')).filter(function (el) {
+      return !el.disabled && !el.closest("[hidden]") && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden";
+    });
+  }
+  $("tabbar").addEventListener("keydown", function (e) {  /* r12b: Tab from the tab bar loops back into the open phone sheet; Esc closes it */
+    if (!(openPanel && isPhone())) return;
+    if (e.key === "Escape") { e.preventDefault(); closeSheet(); return; }
+    if (e.key !== "Tab") return;
+    var tabs = [].slice.call(document.querySelectorAll("#tabbar .tab")).filter(function (b) { return b.getClientRects().length > 0; }), i = tabs.indexOf(document.activeElement), sf = sheetFocusables();
+    if (!e.shiftKey && i === tabs.length - 1 && sf.length) { e.preventDefault(); sf[0].focus(); }
+    else if (e.shiftKey && i === 0 && sf.length) { e.preventDefault(); sf[sf.length - 1].focus(); }
+  });
+  $("sheet").addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && !e.defaultPrevented && !e.target.closest("dialog")) { e.preventDefault(); e.stopPropagation(); closeSheet(); return; }
+    if (e.key !== "Tab" || !(openPanel && isPhone())) return;
+    var list = sheetFocusables().concat([].slice.call(document.querySelectorAll("#tabbar .tab")).filter(function (b) { return b.getClientRects().length > 0 && getComputedStyle(b).visibility !== "hidden"; })); if (!list.length) return;
+    var i = list.indexOf(document.activeElement), first = list[0], last = list[list.length - 1];
+    if (e.shiftKey && (i <= 0)) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && (i === list.length - 1 || i < 0)) { e.preventDefault(); first.focus(); }
+  });
 
   /* ---------- Lightbox ---------- */
   var lbIdx = 0, lbFrom = null;
@@ -354,61 +502,111 @@
   $("lbPrev").onclick = function () { setLb(lbIdx - 1); }; $("lbNext").onclick = function () { setLb(lbIdx + 1); };
   $("lbClose").onclick = function () { $("lightbox").close(); };
   $("lbGo").onclick = function () { $("lightbox").close(); go(T.scenes[lbIdx].id); if (isPhone()) closeSheet(); $("pano").focus(); };
-  $("lightbox").addEventListener("close", function () { if (lbFrom && document.contains(lbFrom) && !$("sheet").hidden) lbFrom.focus(); });
-  $("lightbox").addEventListener("keydown", function (e) { if (e.key === "ArrowLeft") setLb(lbIdx - 1); else if (e.key === "ArrowRight") setLb(lbIdx + 1); });
+  $("lightbox").addEventListener("close", function () { var t = lbFrom; lbFrom = null; if (t && document.contains(t) && !$("sheet").hidden) t.focus(); });
+  (function () { var x0 = null, y0 = 0, im = $("lbImg");
+    im.addEventListener("touchstart", function (e) { x0 = e.touches.length === 1 ? e.touches[0].clientX : null; y0 = e.touches[0].clientY; }, { passive: true });
+    im.addEventListener("touchend", function (e) { if (x0 == null) return; var t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;
+      if (Math.abs(dx) > 50 && Math.abs(dx) > 1.5 * Math.abs(dy)) setLb(lbIdx + (dx < 0 ? 1 : -1)); }, { passive: true }); })();
+  $("lightbox").addEventListener("keydown", function (e) { if (e.key === "ArrowLeft") setLb(lbIdx - 1); else if (e.key === "ArrowRight") setLb(lbIdx + 1);
+    else if (e.key === "Tab") { // keep focus inside the dialog: Close, Previous, Next, Open in 360°
+      var f = [].slice.call($("lightbox").querySelectorAll("button")).filter(function (b) { return !b.disabled && b.offsetParent !== null; }); if (!f.length) return;
+      var a = f.indexOf(document.activeElement); if (e.shiftKey && a <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && (a === f.length - 1 || a < 0)) { e.preventDefault(); f[0].focus(); } } });
 
-  /* ---------- Request info (placeholder; no network) ---------- */
-  var rq = $("request");
-  function openRequest(msg) { $("rqForm").hidden = false; $("rqDone").hidden = true; $("rqErr").textContent = ""; if (msg) $("rqMsg").value = msg; rq.showModal(); $("rqName").focus(); }
-  $("btnRequest").onclick = function () { openRequest(); };
+  /* ---------- Request info (off by default; no network) ----------
+     The button, the form markup and the form logic live in request-form.js. This file requests it only when
+     window.TOUR_FEATURES.requestForm is true, so with the default (false) it is never fetched and nothing of it is in the page. */
+  var requestLoading = null;
+  function loadRequestForm() {
+    if (!requestOn) return Promise.reject(new Error("request form is off"));
+    return requestLoading || (requestLoading = new Promise(function (res, rej) {
+      var sc = document.createElement("script"); sc.src = "request-form.js";
+      sc.onload = function () { var api = window.TourRequestForm; if (api) { api.init($); res(api); } else rej(new Error("request form missing")); };
+      sc.onerror = function () { rej(new Error("request form failed to load")); };
+      document.head.appendChild(sc); }));
+  }
+  function openRequest(msg) { loadRequestForm().then(function (api) { api.open(msg); }, function () { toast("The request form isn't available right now."); }); }
+  if (requestOn) loadRequestForm().catch(function () {});
   $("btnRoom").onclick = function () { lastTab = $("btnRoom"); if (openPanel === "room") closeSheet(); else { if (measuring) setMeasure(false); showPanel("room", true); } };
-  $("rqX").onclick = $("rqCancel").onclick = $("rqOk").onclick = function () { rq.close(); };
-  rq.addEventListener("close", function () { $("btnRequest").focus(); });
-  $("rqForm").addEventListener("submit", function (e) {
-    e.preventDefault();
-    var n = $("rqName"), m = $("rqEmail"), bad = [];
-    [n, m].forEach(function (f) { f.removeAttribute("aria-invalid"); });
-    if (!n.value.trim()) bad.push(n); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m.value.trim())) bad.push(m);
-    if (bad.length) { bad.forEach(function (f) { f.setAttribute("aria-invalid", "true"); }); $("rqErr").textContent = "Please enter " + bad.map(function (f) { return f === n ? "your name" : "a valid email"; }).join(" and ") + "."; bad[0].focus(); return; }
-    // Intentionally no fetch/XHR/mailto: nothing leaves the page.
-    $("rqForm").hidden = true; $("rqDone").hidden = false; $("rqDoneT").focus();
-  });
 
   /* ---------- Share ---------- */
+  /* ⋯ menu: Measure and Full screen. Esc or a tap outside closes it and focus returns to the ⋯ button. */
+  function setMore(open, focusBtn) { $("moreMenu").hidden = !open; $("btnMore").setAttribute("aria-expanded", open ? "true" : "false");
+    if (open) { var f = [].slice.call($("moreMenu").querySelectorAll("button:not([disabled])")).filter(function (b) { return b.getClientRects().length > 0; })[0]; if (f) f.focus(); } else if (focusBtn) $("btnMore").focus(); }
+  $("btnMore").onclick = function () { setMore($("moreMenu").hidden); };
+  $("moreMenu").addEventListener("keydown", function (e) {
+    var items = [].slice.call($("moreMenu").querySelectorAll("button:not([disabled])")).filter(function (b) { return b.getClientRects().length > 0; }), i = items.indexOf(document.activeElement);
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); setMore(false, true); }
+    else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); items[(i + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length].focus(); }
+  });
+  document.addEventListener("pointerdown", function (e) { if (!$("moreMenu").hidden && !e.target.closest(".more")) setMore(false); }, true);
+  $("moreMenu").addEventListener("focusout", function (e) { if (!e.relatedTarget || !e.relatedTarget.closest(".more")) setMore(false); });
+  if (/^(tel:|mailto:|https:\/\/)/.test(TOUR_CONFIG.contact || "")) { $("btnContact").href = TOUR_CONFIG.contact; $("btnContact").hidden = false; document.body.classList.add("has-contact"); }
+  /* First-run hint, shown once (remembered in localStorage) and gone on the first touch, click, key or scroll. */
+  (function () { var hk = "z6.hint.v1", seen = false; try { seen = localStorage.getItem(hk) === "1"; } catch (x) {} if (seen) return; $("hint").hidden = false;
+    var EVH = ["pointerdown", "keydown", "wheel", "touchstart"];
+    var done = function () { $("hint").hidden = true; try { localStorage.setItem(hk, "1"); } catch (x) {} EVH.forEach(function (ev) { removeEventListener(ev, done, true); }); };
+    EVH.forEach(function (ev) { addEventListener(ev, done, { capture: true, passive: true }); }); })();
   $("btnShare").onclick = function () {
     var u = shareUrl(), s = byId[cur];
     if (navigator.share && matchMedia("(pointer:coarse)").matches) { navigator.share({ title: T.title, text: label(s) + " · " + T.title, url: u }).catch(function () {}); return; }
     (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(function () { toast("Link to this view copied"); }, function () { prompt("Copy this link:", u); });
   };
-  $("btnFs").onclick = function () { var d = document; if (d.fullscreenElement) d.exitFullscreen(); else if (d.documentElement.requestFullscreen) d.documentElement.requestFullscreen().catch(function () {}); };
-  document.addEventListener("fullscreenchange", function () { $("btnFs").setAttribute("aria-label", document.fullscreenElement ? "Exit full screen" : "Full screen"); });
+  $("btnShareMi").onclick = function () { setMore(false, true); $("btnShare").onclick(); };  /* r12b: Share sits in the ⋯ menu below 360 px when Contact takes its place */
+  var toggleFs = function () { setMore(false); var d = document; if (d.fullscreenElement) d.exitFullscreen(); else if (d.documentElement.requestFullscreen) d.documentElement.requestFullscreen().catch(function () {}); };
+  $("btnFs").onclick = toggleFs; $("btnFsTop").onclick = toggleFs;
+  if (!document.documentElement.requestFullscreen) document.body.classList.add("no-fs");  /* browsers without full screen (iPhone Safari) never show the button */
+  document.addEventListener("fullscreenchange", function () { var l = document.fullscreenElement ? "Exit full screen" : "Full screen"; $("btnFs").setAttribute("aria-label", l); $("btnFsTop").setAttribute("aria-label", l); $("btnFsTop").setAttribute("aria-pressed", document.fullscreenElement ? "true" : "false"); });
 
   /* ---------- Measure tool ---------- */
   var measuring = false, pts = [];
   function setMeasure(on) {
     if (SC) { $("mCeil").textContent = "Ceiling height: " + fmtLen(SC.ceiling_m); document.querySelector("#mTitle .badge").textContent = SC.measured ? "Measured" : "Approximate"; }
-    measuring = on; $("btnMeasure").setAttribute("aria-pressed", on ? "true" : "false");
+    measuring = on; $("btnMeasure").setAttribute("aria-pressed", on ? "true" : "false"); $("btnMeasureTop").setAttribute("aria-pressed", on ? "true" : "false");
     $("measureBar").hidden = !on; $("crosshair").hidden = !on; document.body.classList.toggle("measuring", on); document.body.classList.toggle("measure-open", on);
+    $("measureBar").classList.remove("has-result");
     if (on) { if (openPanel && isPhone()) closeSheet(); $("mTitle").setAttribute("tabindex", "-1"); $("mTitle").focus(); } else clearMeasure();
-    drawMeasure();
+    drawMeasure(); mFade();
   }
-  function clearMeasure() { pts = []; $("mResult").textContent = ""; drawMeasure(); }
+  function clearMeasure() { pts = []; $("mResult").textContent = ""; $("measureBar").classList.remove("has-result"); drawMeasure(); mFade(); }
+  /* r12b: once a result shows, it replaces the one-line instruction, so the result, ceiling and "confirm on site" lines all fit without scrolling */
+  function mShown() { $("measureBar").classList.toggle("has-result", !!$("mResult").textContent); mFade(); }
+  /* r12b: scroll-edge fade in the Measure text, so no half-cut line sits against the pinned buttons */
+  function mFade() { var b = document.querySelector("#measureBar .mbody"); if (!b) return; var sc = b.scrollHeight > b.clientHeight + 1, mb = b.scrollTop + b.clientHeight < b.scrollHeight - 2, mt = b.scrollTop > 2;
+    b.classList.toggle("fade-b", sc && mb); b.classList.toggle("fade-t", sc && mt);
+    $("measureBar").classList.toggle("more-b", sc && mb); $("measureBar").classList.toggle("more-t", sc && mt); mQueue(); }
+  /* r12c: while the text moves it fades at both edges; at rest, any line cut by an edge is hidden whole (never half a line), and a soft shadow shows there is more */
+  var mQ = 0, mScT = 0;
+  function mQueue() { cancelAnimationFrame(mQ); mQ = requestAnimationFrame(function () { mQ = requestAnimationFrame(mSettle); }); }
+  function mSettle() { var b = document.querySelector("#measureBar .mbody"); if (!b || !b.clientHeight) return; b.classList.remove("moving");
+    var cT = 0, cB = 0, H = b.clientHeight, top = b.getBoundingClientRect().top;
+    if (b.scrollHeight > H + 1) { var rg = document.createRange(), w = document.createTreeWalker(b, NodeFilter.SHOW_TEXT), n;
+      while ((n = w.nextNode())) { if (!n.nodeValue.trim()) continue; var pe = n.parentElement; if (!pe || pe.closest("[hidden]") || getComputedStyle(pe).display === "none") continue;
+        rg.selectNodeContents(n); var rs = rg.getClientRects();
+        for (var i = 0; i < rs.length; i++) { var r = rs[i]; if (r.height < 1) continue; var t = r.top - top, bo = r.bottom - top;
+          if (t < -0.5 && bo > 0.5) cT = Math.max(cT, bo + 3);
+          if (bo > H + 0.5 && t < H - 0.5) cB = Math.max(cB, H - t + 3); } } }
+    b.style.setProperty("--cT", Math.round(cT) + "px"); b.style.setProperty("--cB", Math.round(cB) + "px"); }
+  document.querySelector("#measureBar .mbody").addEventListener("scroll", function () { var b = document.querySelector("#measureBar .mbody"); b.classList.add("moving"); mFade(); clearTimeout(mScT); mScT = setTimeout(mSettle, 140); }, { passive: true }); addEventListener("resize", mFade);
+  window.addEventListener("orientationchange", mFade);
+  function measureTrigger() { var t = $("btnMeasureTop"); return t.getClientRects().length ? t : $("btnMore"); }
 
   function addPoint(pitch, yaw) {
     var h = camHeight(cur); if (!h) return;
     if (pts.length === 1 && pitch > 4) { var d0 = Math.hypot(pts[0].x, pts[0].z), hv = h + d0 * Math.tan(pitch * Math.PI / 180);
-      pts.push({ pitch: pitch, yaw: pts[0].yaw, up: true }); $("mResult").textContent = "Height " + fmtLen(hv); $("mResult").dataset.m = hv.toFixed(3); drawMeasure(); return; }
-    if (pitch > -4) { $("mResult").textContent = "Pick a point on the floor"; return; }
-    var d = h / Math.tan(-pitch * Math.PI / 180); if (d > 25) { $("mResult").textContent = "Too far away to measure"; return; }
+      pts.push({ pitch: pitch, yaw: pts[0].yaw, up: true }); $("mResult").textContent = "Height " + fmtLen(hv); $("mResult").dataset.m = hv.toFixed(3); mShown(); drawMeasure(); return; }
+    if (pitch > -4) { $("mResult").textContent = "Pick a point on the floor"; mShown(); return; }
+    var d = h / Math.tan(-pitch * Math.PI / 180); if (d > 25) { $("mResult").textContent = "Too far away to measure"; mShown(); return; }
     if (pts.length >= 2) pts = [];
     pts.push({ pitch: pitch, yaw: yaw, x: d * Math.sin(yaw * Math.PI / 180), z: d * Math.cos(yaw * Math.PI / 180) });
     if (pts.length === 2) { var m = Math.hypot(pts[0].x - pts[1].x, pts[0].z - pts[1].z); $("mResult").textContent = fmtLen(m); $("mResult").dataset.m = m.toFixed(3); }
     else $("mResult").textContent = "Point 1 set. Add a second point.";
-    drawMeasure();
+    mShown(); drawMeasure();
   }
   window.tourMeasure = { add: addPoint, height: camHeight, points: function () { return pts; } };
-  $("btnMeasure").onclick = function () { setMeasure(!measuring); };
-  $("mClose").onclick = function () { setMeasure(false); $("btnMeasure").focus(); };
+  $("btnMeasure").onclick = function () { setMore(false); setMeasure(!measuring); };
+  $("btnMeasureTop").onclick = function () { setMore(false); setMeasure(!measuring); if (!measuring) $("btnMeasureTop").focus(); };
+  $("mClose").onclick = function () { setMeasure(false); measureTrigger().focus(); };
+  $("mHelpBtn").onclick = function () { var o = $("mMore").hidden; $("mMore").hidden = !o; $("mHelpBtn").setAttribute("aria-expanded", o ? "true" : "false"); $("measureBar").classList.toggle("help-open", o); mFade(); };
   $("mClear").onclick = clearMeasure;
   $("mAdd").onclick = function () { if (viewer) addPoint(viewer.getPitch(), viewer.getYaw()); };
   var down = null;
@@ -437,16 +635,21 @@
     if (s.length === 2 && s[0] && s[1]) placeLabel(svg, s[0], s[1], w, h);
   }
   /* Round 3: put the distance pill beside the line (perpendicular), never on the point markers, and keep it on screen. */
+  var PILL_CLR = 12;
   function placeLabel(svg, a, b, w, h) {
     var g = svg.querySelector(".lbl"); if (!g) return;
     var rect = g.querySelector("rect"), tx = g.querySelector("text");
     var tw = tx.getComputedTextLength() || 90, pw = Math.ceil(tw + 24), ph = 28, R = 8 + 1.5, gap = 8, m = 6;
     rect.setAttribute("width", pw); tx.setAttribute("x", pw / 2);
     var sr = svg.getBoundingClientRect();
-    var obs = [".top", "#measureBar", "#tabbar", "#navpill", "#sheet"].map(function (q) { return document.querySelector(q); })
+    var obs = [".top", "#measureBar", "#tabbar", "#strip", "#sheet"].map(function (q) { return document.querySelector(q); })
       .filter(function (e) { return e && !e.hidden && getComputedStyle(e).display !== "none" && getComputedStyle(e).visibility !== "hidden"; })
       .map(function (e) { var r = e.getBoundingClientRect(); return [r.left - sr.left - 4, r.top - sr.top - 4, r.right - sr.left + 4, r.bottom - sr.top + 4]; })
       .filter(function (r) { return r[2] > r[0] && r[3] > r[1]; });
+    if (!$("crosshair").hidden) { var ch = $("crosshair").getBoundingClientRect(); obs.push([ch.left - sr.left - PILL_CLR, ch.top - sr.top - PILL_CLR, ch.right - sr.left + PILL_CLR, ch.bottom - sr.top + PILL_CLR]); }  /* r12b: and from the aim ring */
+    document.querySelectorAll("#pano .hs:not(.hs-off):not(.hs-cut)").forEach(function (el) { if (getComputedStyle(el).visibility === "hidden") return;
+      [el.querySelector(".ring"), el.querySelector(".lbl")].forEach(function (q) { if (!q) return; var cs = getComputedStyle(q); if (cs.display === "none" || cs.visibility === "hidden") return; var r = q.getBoundingClientRect(); if (!r.width) return;
+        obs.push([r.left - sr.left - PILL_CLR, r.top - sr.top - PILL_CLR, r.right - sr.left + PILL_CLR, r.bottom - sr.top + PILL_CLR]); }); });  /* r12c: at least 12 px (10 required) from arrow rings, their name labels and the aim ring */
     function hitsUI(x, y) { return obs.some(function (r) { return x < r[2] && x + pw > r[0] && y < r[3] && y + ph > r[1]; }); }
     var mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1;
     var nx = -dy / L, ny = dx / L, ux = dx / L, uy = dy / L;
@@ -488,20 +691,199 @@
     if (!pick) pick = clampBox(cands[0][0], cands[0][1]);
     g.setAttribute("transform", "translate(" + pick[0].toFixed(1) + " " + pick[1].toFixed(1) + ")");
   }
-  (function loop() { if (viewer && !document.hidden) { if (pts.length) drawMeasure(); drawCone(); } requestAnimationFrame(loop); })();
+  /* Hotspot arrows that land on top of each other in the current view are nudged apart with a small margin offset (--hx/--hy in tour.css),
+     so every arrow keeps its own full 44x44 tap target and no two overlap. Un-nudged positions are recovered each frame by subtracting the current offset. */
+  var HS_SEP = 20;    /* minimum clear gap (px) between two arrow targets after nudging; at least 8 px is required */
+  var HS_NEAR = 150;  /* arrows closer than this (centre to centre) show their destination label */
+  var HS_CLEAR = 8;   /* minimum clearance (px) between a label pill and any other ring, pill or control */
+  var HS_EDGE = 4;    /* minimum distance (px) from the screen edges */
+  /* full visible ring box of an arrow at its current nudged position (the ring is not centred on the 44 px target) */
+  /* the 1 or 2 arrows nearest the middle of the screen always show their room name */
+  function hsNearest(V) { var cx = innerWidth / 2, cy = innerHeight / 2;
+    V.filter(function (p) { var x = p.x + p.ox, y = p.y + p.oy; return x > 0 && x < innerWidth && y > 0 && y < innerHeight; })
+      .sort(function (a, b) { return Math.hypot(a.x - cx, a.y - cy) - Math.hypot(b.x - cx, b.y - cy); }).slice(0, 2).forEach(function (p) { p.near = true; }); }
+  function hsRing(p) {
+    var cx = p.x + p.ox + (p.rdx || 0), cy = p.y + p.oy + (p.rdy || 0);
+    return { l: cx - p.rw / 2, t: cy - p.rh / 2, r: cx + p.rw / 2, b: cy + p.rh / 2 };
+  }
+  function hsBox(p) { var cx = p.x + p.ox, cy = p.y + p.oy; return { l: cx - p.w / 2, t: cy - p.h / 2, r: cx + p.w / 2, b: cy + p.h / 2 }; }
+  function hsNoGo() {
+    /* fixed controls as no-go zones: the header cards, the measure bar, the "N of 20" pill, the tab bar and an open side/phone sheet.
+       Their real boxes already include the safe-area insets (they are positioned with env(safe-area-inset-*)). */
+    var out = [];
+    ["header.top", "#moreMenu", "#measureBar", "#strip", "#tabbar", "#sheet"].forEach(function (q) {
+      var e = document.querySelector(q); if (!e || e.hidden) return;
+      var cs = getComputedStyle(e); if (cs.display === "none" || cs.visibility === "hidden") return;
+      var r = e.getBoundingClientRect(); if (!r.width || !r.height) return;
+      out.push({ l: r.left, t: r.top, r: r.right, b: r.bottom });
+    });
+    return out;
+  }
+  function hsHit(a, b, m) { m = m || 0; return a.l < b.r + m && a.r > b.l - m && a.t < b.b + m && a.b > b.t - m; }
+  function spreadHotspots() {
+    var els = Array.prototype.slice.call(document.querySelectorAll("#pano .hs")), P = [];
+    /* Pannellum parks arrows that are behind the camera at the top-left corner (hidden); take those out of layout so they never sit under a visible arrow. */
+    els.forEach(function (el) { var hid = getComputedStyle(el).visibility === "hidden"; if (el.classList.contains("hs-off") !== hid) el.classList.toggle("hs-off", hid); });
+    els.forEach(function (el) {
+      if (el.classList.contains("hs-off")) { el.style.removeProperty("--hx"); el.style.removeProperty("--hy"); if (el.classList.contains("hs-near")) el.classList.remove("hs-near"); return; }
+      var r = el.getBoundingClientRect(), cx = parseFloat(el.style.getPropertyValue("--hx")) || 0, cy = parseFloat(el.style.getPropertyValue("--hy")) || 0;
+      var g = el.querySelector(".ring"), gr = g ? g.getBoundingClientRect() : r;
+      var lb = el.querySelector(".lbl");
+      if (r.width) P.push({ el: el, x: r.left + r.width / 2 - cx, y: r.top + r.height / 2 - cy, w: r.width, h: r.height,
+        rw: Math.max(gr.width, r.width), rh: Math.max(gr.height, r.height),
+        rdx: gr.width ? (gr.left + gr.right) / 2 - (r.left + r.width / 2) : 0, rdy: gr.height ? (gr.top + gr.bottom) / 2 - (r.top + r.height / 2) : 0, lw: lb ? lb.offsetWidth : 0, lh: lb ? lb.offsetHeight : 0,
+        yaw: parseFloat(el.getAttribute("data-yaw")) || 0, ox: 0, oy: 0 });
+    });
+    var nog = hsNoGo(), sep = HS_SEP;
+    for (var round = 0; round < 5; round++) {
+      P.forEach(function (p) { p.ox = 0; p.oy = 0; });
+      hsSeparate(P, sep);
+      hsAvoidUi(P, nog);
+      hsSeparate(P, sep);
+      hsAvoidUi(P, nog);
+      var res = hsLayoutLabels(P, nog);
+      if (!res.bad) break;
+      sep += 14;   /* a label still cannot fit: push the arrows further apart and try again */
+    }
+    P.forEach(function (p) { // an arrow that still sits under the tab bar, a sheet or another control, or is cut by the screen edge, is hidden rather than half-tappable
+      var bx = hsRing(p), cx = (bx.l + bx.r) / 2, cy = (bx.t + bx.b) / 2, inside = cx > 0 && cx < innerWidth && cy > 0 && cy < innerHeight;
+      var cut = inside && (nog.some(function (z) { return hsHit(bx, z, 0); }) || bx.l < 0 || bx.t < 0 || bx.r > innerWidth || bx.b > innerHeight);
+      if (p.el.classList.contains("hs-cut") !== cut) p.el.classList.toggle("hs-cut", cut);
+    });
+    P.forEach(function (p) {
+      var hx = Math.round(p.ox) + "px", hy = Math.round(p.oy) + "px", st = p.el.style;
+      if (st.getPropertyValue("--hx") !== hx) st.setProperty("--hx", hx);
+      if (st.getPropertyValue("--hy") !== hy) st.setProperty("--hy", hy);
+    });
+  }
+  function hsSeparate(P, sep) {
+    for (var it = 0; it < 8; it++) {
+      var moved = false;
+      for (var i = 0; i < P.length; i++) for (var j = i + 1; j < P.length; j++) {
+        var a = P[i], b = P[j], SX = Math.max(a.w, b.w) + sep, SY = Math.max(a.h, b.h) + sep;
+        var dx = (b.x + b.ox) - (a.x + a.ox), dy = (b.y + b.oy) - (a.y + a.oy);
+        if (Math.abs(dx) >= SX || Math.abs(dy) >= SY) continue;
+        var nx = SX - Math.abs(dx), ny = SY - Math.abs(dy);
+        if (nx <= ny) { var sx = Math.abs(dx) > 0.5 ? Math.sign(dx) : (b.yaw >= a.yaw ? 1 : -1); a.ox -= sx * nx / 2; b.ox += sx * nx / 2; }
+        else { var sy = Math.abs(dy) > 0.5 ? Math.sign(dy) : 1; a.oy -= sy * ny / 2; b.oy += sy * ny / 2; }
+        moved = true;
+      }
+      if (!moved) break;
+    }
+  }
+  /* Keep every visible arrow (and the label pill it may show) clear of the fixed controls and of the screen edges.
+     Candidates move it up, down, left or right by the smallest distance that clears; the one that moves it least wins, so it stays near its true direction. */
+  function hsAvoidUi(P, nog) {
+    var vw = innerWidth, vh = innerHeight, M = HS_CLEAR;
+    var V = P.filter(function (p) { var cx = p.x + p.ox, cy = p.y + p.oy; return cx > -p.rw && cx < vw + p.rw && cy > -p.rh && cy < vh + p.rh; });
+    V.forEach(function (p) { p.near = V.some(function (q) { return q !== p && (Math.hypot((q.x + q.ox) - (p.x + p.ox), (q.y + q.oy) - (p.y + p.oy)) < HS_NEAR || Math.hypot(q.x - p.x, q.y - p.y) < HS_NEAR); }); });
+    hsNearest(V);
+    for (var pass = 0; pass < 4; pass++) {
+      var movedAny = false;
+      V.forEach(function (p) {
+        var cx = p.x + p.ox, cy = p.y + p.oy;
+          /* core box: the ring plus, for labelled arrows, room for the pill above/below is not required, only the ring; pills pick their own side */
+        var box = hsRing(p);
+        var zones = nog;
+        function edgeBad(bx) { return bx.l < HS_EDGE || bx.r > vw - HS_EDGE || bx.t < HS_EDGE || bx.b > vh - HS_EDGE; }
+        var bad = zones.filter(function (z) { return hsHit(box, z, M); });
+        var edge = edgeBad(box);
+        if (!bad.length && !edge) return;
+        var cands = [];
+        if (edge) {
+          cands.push({ dx: 0, dy: HS_EDGE - box.t }); cands.push({ dx: 0, dy: (vh - HS_EDGE) - box.b });
+          cands.push({ dx: HS_EDGE - box.l, dy: 0 }); cands.push({ dx: (vw - HS_EDGE) - box.r, dy: 0 });
+        }
+        bad.forEach(function (z) {
+          cands.push({ dx: 0, dy: (z.t - M) - box.b });          /* up */
+          cands.push({ dx: 0, dy: (z.b + M) - box.t });          /* down */
+          cands.push({ dx: (z.l - M) - box.r, dy: 0 });          /* left */
+          cands.push({ dx: (z.r + M) - box.l, dy: 0 });          /* right */
+        });
+        var best = null;
+        cands.forEach(function (c) {
+          var nb = { l: box.l + c.dx, t: box.t + c.dy, r: box.r + c.dx, b: box.b + c.dy };
+          if (zones.some(function (z) { return hsHit(nb, z, M - 0.5); })) return;
+          if (edgeBad(nb)) return;
+          var cost = Math.abs(c.dx) + Math.abs(c.dy);
+          if (!best || cost < best.cost) best = { dx: c.dx, dy: c.dy, cost: cost };
+        });
+        if (best) { p.ox += best.dx; p.oy += best.dy; movedAny = true; }
+      });
+      if (!movedAny) break;
+      hsSeparate(V, HS_SEP);
+    }
+  }
+  /* Destination labels: an arrow gets a small name pill when another visible arrow is close to it (so stacked arrows can be told apart).
+     The pill goes on the first side (right, left, below, above) that keeps HS_CLEAR px from every other ring, every other pill, the controls and the screen edges. */
+  function hsLayoutLabels(P, nog) {
+    var vw = innerWidth, vh = innerHeight, M = HS_CLEAR, GP = 16;   /* GP: gap from the 44 px box edge to the pill (CSS uses 16 px), so the pill is >= 8 px from its own ring */
+    var V = P.filter(function (p) { var cx = p.x + p.ox, cy = p.y + p.oy; return cx > -p.rw && cx < vw + p.rw && cy > -p.rh && cy < vh + p.rh; });
+    V.forEach(function (p) { p.near = V.some(function (q) { return q !== p && (Math.hypot((q.x + q.ox) - (p.x + p.ox), (q.y + q.oy) - (p.y + p.oy)) < HS_NEAR || Math.hypot(q.x - p.x, q.y - p.y) < HS_NEAR); }); });
+    hsNearest(V);
+    P.forEach(function (p) { if (p.el.classList.contains("hs-near") !== !!p.near) p.el.classList.toggle("hs-near", !!p.near); });
+    var L = V.filter(function (p) { return p.near; });
+    var rings = V.map(function (p) { var b = hsRing(p); b.p = p; return b; });
+    var placed = [], bad = 0;
+    L.forEach(function (p) {
+      var lb = p.el.querySelector(".lbl"); if (!lb) return;
+      var hb = hsBox(p), lw = lb.offsetWidth || p.lw, lh = lb.offsetHeight || p.lh;
+      var hcx = (hb.l + hb.r) / 2, hcy = (hb.t + hb.b) / 2;
+      /* candidate pill positions. right/left may slide up or down, above/below may slide sideways, so a pill beside an
+         arrow near the screen edge can stay on screen and still sit next to its arrow. Order: right, left, below, above; unshifted first. */
+      var cands = [];
+      function addShifted(side, base, axis) {
+        var shifts = [0];
+        for (var k = 1; k <= 6; k++) { shifts.push(-6 * k); shifts.push(6 * k); }
+        shifts.forEach(function (d, i) {
+          var c = { s: side, shift: d, pref: k0(side) * 100 + Math.abs(d) };
+          if (side === "right") { c.l = hb.r + GP; c.t = hcy - lh / 2 + d; }
+          if (side === "left") { c.l = hb.l - GP - lw; c.t = hcy - lh / 2 + d; }
+          if (side === "below") { c.l = hcx - lw / 2 + d; c.t = hb.b + GP; }
+          if (side === "above") { c.l = hcx - lw / 2 + d; c.t = hb.t - GP - lh; }
+          /* keep the pill attached: it must still overlap the arrow's span along the sliding axis, plus a little */
+          if ((side === "right" || side === "left")) { if (c.t + lh < hb.t - 4 || c.t > hb.b + 4) return; }
+          else { if (c.l + lw < hb.l - 4 || c.l > hb.r + 4) return; }
+          cands.push(c);
+        });
+      }
+      function k0(side) { return { right: 0, left: 1, below: 2, above: 3 }[side]; }
+      ["right", "left", "below", "above"].forEach(function (sd) { addShifted(sd); });
+      var pick = null, fallback = null, fbScore = Infinity;
+      cands.forEach(function (c) {
+        var box = { l: c.l, t: c.t, r: c.l + lw, b: c.t + lh }, score = c.pref * 0.01;
+        var hard = 0;
+        if (box.l < HS_EDGE || box.r > vw - HS_EDGE || box.t < HS_EDGE || box.b > vh - HS_EDGE) hard += 100;
+        rings.forEach(function (q) { if (q.p !== p && hsHit(box, q, M)) hard += 50; });
+        placed.forEach(function (q) { if (hsHit(box, q, M)) hard += 50; });
+        nog.forEach(function (q) { if (hsHit(box, q, M)) hard += 40; });
+        if (hard === 0 && (!pick || score < pick.score)) pick = { c: c, box: box, score: score };
+        if (hard + score < fbScore) { fbScore = hard + score; fallback = { c: c, box: box }; }
+      });
+      if (!pick) { pick = fallback; bad++; }
+      placed.push(pick.box);
+      var st = p.el.style, c = pick.c;
+      var lx = (c.s === "below" || c.s === "above") ? Math.round(c.shift) : 0, ly = (c.s === "right" || c.s === "left") ? Math.round(c.shift) : 0;
+      if (st.getPropertyValue("--lx") !== lx + "px") st.setProperty("--lx", lx + "px");
+      if (st.getPropertyValue("--ly") !== ly + "px") st.setProperty("--ly", ly + "px");
+      if (p.el.getAttribute("data-side") !== c.s) p.el.setAttribute("data-side", c.s);
+    });
+    return { bad: bad };
+  }
+  (function loop() { if (viewer && !document.hidden) { if (pts.length) drawMeasure(); drawCone(); spreadHotspots(); } requestAnimationFrame(loop); })();
 
   /* ---------- Keyboard ---------- */
   document.addEventListener("keydown", function (e) {
     if (e.target.closest("input,textarea,dialog")) return;
-    if (e.key === "Escape") { if (measuring) { setMeasure(false); $("btnMeasure").focus(); } else if (openPanel) closeSheet(); }
+    if (e.key === "Escape") { if (!$("moreMenu").hidden) setMore(false, true); else if (measuring) { setMeasure(false); measureTrigger().focus(); } else if (openPanel) closeSheet(); }
     else if (e.key === "PageDown" || (e.key === "n" && !e.metaKey && !e.ctrlKey)) { e.preventDefault(); step(1); }
     else if (e.key === "PageUp" || (e.key === "p" && !e.metaKey && !e.ctrlKey)) { e.preventDefault(); step(-1); }
     else if (e.key === "Enter" && measuring && e.target === $("pano")) { e.preventDefault(); $("mAdd").click(); }
   });
 
-  function setPoster(id) { var p = $("poster"); if (id !== T.first) { p.srcset = "gallery/" + id + "-sm.webp 640w, gallery/" + id + ".webp 1600w"; p.src = "gallery/" + id + "-sm.webp"; } }
+  function setPoster(id) { var p = $("poster"); if (id !== T.first) { [].slice.call(p.parentNode.querySelectorAll("source")).forEach(function (s) { s.remove(); }); p.srcset = "gallery/" + id + "-sm.webp 640w, gallery/" + id + ".webp 1600w"; p.src = "gallery/" + id + "-sm.webp"; } }
   /* ---------- Boot ---------- */
-  if (!isPhone()) showPanel("plan", false);
+  if (!isPhone() && !SHORTQ.matches) showPanel("plan", false);
   if (params.get("panel") && titles[params.get("panel")]) showPanel(params.get("panel"), false);
   /* The 360 view starts on the first interaction (touch, mouse move, key, wheel) so the page paints instantly
      from the cover photo; Pannellum is lazy-loaded then. ?autostart=1 starts it straight away. */
@@ -523,7 +905,7 @@
   cur = start0; updateUI(); setPoster(start0);
   if (params.get("autostart") === "1") start(); else EV.forEach(function (e) { addEventListener(e, start, { capture: true, passive: true }); });
 
-  /* ---------- Round 8: 3D preview (tap to load; online only, not available from file://) ---------- */
+  /* ---------- Round 8: 3D model (tap to load; online only, not available from file://) ---------- */
   (function () {
     var dlg = $("pv3d"), openBtn = $("pv3dOpen"), closeBtn = $("pv3dClose"), frame = $("pv3dFrame"), off = $("pv3dOffline");
     if (!dlg || !openBtn) return;

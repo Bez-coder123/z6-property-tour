@@ -102,7 +102,7 @@ header.top>*{pointer-events:auto}
 .tab[aria-expanded=true]{color:var(--accent);background:rgba(0,102,204,.1)}
 .cta{min-height:3.25rem;margin-left:.25rem;padding:.5rem 1.125rem;border:0;border-radius:1rem;background:var(--accent);color:#fff;font-weight:700;font-size:.9375rem;cursor:pointer;white-space:nowrap}
 #sheet{position:fixed;z-index:12;display:flex;flex-direction:column;overflow:hidden;right:.75rem;top:calc(5.25rem + var(--safe-t));bottom:calc(var(--tabbar-h) + 1.5rem + var(--safe-b));width:min(25rem,calc(100% - 1.5rem))}
-#sheet[hidden]{display:none}.live .glass{-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px)}body:not(.live){--glass:rgba(255,255,255,.9)}#sheet,#measureBar{animation:rise .28s cubic-bezier(.2,.8,.2,1)}@keyframes rise{from{opacity:0;transform:translateY(.75rem)}to{opacity:1;transform:none}}#poster{transition:opacity .6s}
+#sheet[hidden]{display:none}.live .glass{-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px)}body:not(.live){--glass:rgba(255,255,255,.9)}#sheet,#measureBar{animation:rise .28s cubic-bezier(.2,.8,.2,1)}@keyframes rise{from{transform:translateY(.75rem)}to{transform:none}}#poster{transition:opacity .6s}
 .sheethead,.mhead,.dhead{display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:.5rem .5rem .25rem 1rem}
 .sheethead h2,.mhead h2,.dhead h2{margin:0;font-size:1.25rem;font-weight:700;letter-spacing:-.01em}
 .icon.sm{background:rgba(0,0,0,.06)}
@@ -134,12 +134,12 @@ header.top>*{pointer-events:auto}
 .facts dt{color:var(--ink)}.facts dd{margin:0;text-align:right;font-weight:600;overflow-wrap:anywhere}
 .facts dd.missing{color:var(--ink2);font-weight:400;font-style:italic}
 .facts .sub{color:var(--ink2);margin:0}
-.hs{width:2.75rem;height:2.75rem;margin:-1.375rem 0 0 -1.375rem;cursor:pointer;border-radius:50%}
+.hs{width:2.75rem;height:2.75rem;margin:calc(-1.375rem + var(--hy,0px)) 0 0 calc(-1.375rem + var(--hx,0px));cursor:pointer;border-radius:50%}
 .hs .ring{width:100%;height:100%;border-radius:50%;background:rgba(255,255,255,.28);border:3px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.35),0 2px 10px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;color:#fff}
 .hs .ring svg{width:1.25rem;height:1.25rem;stroke-width:2.6;filter:drop-shadow(0 0 1px #000)}
 .hs .tip{position:absolute;left:50%;bottom:calc(100% + .375rem);transform:translateX(-50%);background:rgba(0,0,0,.8);color:#fff;font-size:.8125rem;font-weight:600;padding:.25rem .5rem;border-radius:.5rem;white-space:nowrap;opacity:0;pointer-events:none}
 .hs:hover .tip,.hs:focus-visible .tip{opacity:1}
-.hs:focus-visible{outline:3px solid #fff;box-shadow:0 0 0 6px var(--accent)}
+.hs.hs-off{display:none!important}.hs:focus-visible{outline:3px solid #fff;box-shadow:0 0 0 6px var(--accent)}
 #measureBar{position:fixed;z-index:13;left:.75rem;top:calc(5.25rem + var(--safe-t));width:min(22rem,calc(100% - 1.5rem));padding:0 0 .875rem}
 #measureBar[hidden]{display:none}
 #measureBar p{margin:.25rem 1rem}
@@ -228,12 +228,12 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .roomcard .hl{padding-left:1.25rem;margin:.75rem 0}.roomcard dl{margin-top:.75rem}
 #plan .dot.chip circle.v{fill:#1d1d1f;stroke:#1d1d1f}#plan .dot.chip text{fill:#fff}#plan .dot.chip.cur circle.v{fill:var(--accent);stroke:var(--accent)}
 
-/* sentinel fix 1: active-tab label contrast >= 4.5 on tinted glass */
+/* active-tab label contrast >= 4.5 on tinted glass */
 .tab[aria-expanded=true]{color:#00468f}
-/* sentinel fix 2: 320px header - title row on its own line so stop name is never clipped */
+/* 320px header: title row on its own line so the stop name is never clipped */
 @media (max-width:24.5rem){header.top{flex-wrap:wrap}.brand{max-width:100%;flex:1 1 100%}.tools{margin-left:auto}}
 
-/* Round 8: 3D preview (Terrain photoreal splat), tap to load */
+/* Round 8: 3D model (splat), tap to load */
 .planmodes{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}.planmodes .segctl{margin:0 0 .625rem}
 .pv3dbtn{min-height:var(--tap);margin:0 0 .625rem;padding:0 1rem;border:0;border-radius:999px;background:rgba(0,0,0,.07);font-weight:600;cursor:pointer}
 .pv3d{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#1c1c1e;color:#fff}
@@ -246,3 +246,250 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .pv3dcard{position:absolute;left:50%;bottom:max(1.5rem,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(26rem,calc(100% - 2rem));box-sizing:border-box;padding:1rem;border-radius:1.25rem;background:rgba(255,255,255,.9);color:#1d1d1f;text-align:center}
 .pv3dcard h3{margin:0 0 .25rem;font-size:1.125rem}.pv3dcard p{margin:0}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+/* Round 11b: destination label pills on arrows that sit close to another arrow */
+.hs .lbl{display:none;position:absolute;z-index:2;background:rgba(0,0,0,.8);color:#fff;font-size:.8125rem;font-weight:600;line-height:1.25;padding:.2rem .5rem;border-radius:.5rem;white-space:nowrap;pointer-events:none;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.hs.hs-near .lbl{display:block}
+.hs.hs-near:hover .tip,.hs.hs-near:focus-visible .tip{opacity:0}
+.hs[data-side="right"] .lbl{left:calc(100% + 16px);top:50%;transform:translateY(calc(-50% + var(--ly,0px)))}
+.hs[data-side="left"] .lbl{right:calc(100% + 16px);top:50%;transform:translateY(calc(-50% + var(--ly,0px)))}
+.hs[data-side="below"] .lbl{top:calc(100% + 16px);left:50%;transform:translateX(calc(-50% + var(--lx,0px)))}
+.hs[data-side="above"] .lbl,.hs:not([data-side]) .lbl{bottom:calc(100% + 16px);left:50%;transform:translateX(calc(-50% + var(--lx,0px)))}
+@media (forced-colors:active){.hs .lbl{background:Canvas;color:CanvasText;border:1px solid CanvasText}}
+/* Round 11h: phone polish */
+.sheetbody{padding-bottom:calc(1.5rem + var(--safe-b));-webkit-mask-image:linear-gradient(#000 calc(100% - 1.25rem),transparent);mask-image:linear-gradient(#000 calc(100% - 1.25rem),transparent)}
+@media (max-width:47.99rem){#plan3d{height:min(38dvh,20rem,calc(62dvh - 11.75rem));min-height:9rem}}
+@media (max-width:47.99rem){#plan{max-height:calc(62dvh - 11.75rem);min-height:9rem}}
+/* the portrait first-paint poster is a render of the live first view (same yaw, pitch and field of view), so the switch to the 360 view does not jump */
+#stage picture{display:contents}
+/* photo lightbox: full screen, dark, over the open sheet too */
+#lightbox{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;background:#000;overflow:hidden}
+#lightbox[open]{display:flex}
+#lightbox::backdrop{background:#000}
+#lightbox .lbwrap{display:flex;flex-direction:column;width:100%;height:100%}
+#lightbox .lbwrap img{flex:1 1 0;min-height:0;width:100%;height:100%;max-height:none;object-fit:contain;touch-action:pan-y}
+#lightbox .lbbar{padding:.75rem max(1rem,env(safe-area-inset-right)) calc(.75rem + var(--safe-b)) max(1rem,env(safe-area-inset-left));background:#111}
+#lbClose{position:absolute;z-index:2;top:max(.75rem,var(--safe-t));right:max(.75rem,env(safe-area-inset-right));background:rgba(44,44,46,.82);color:#fff;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+/* very small phones: the plan's room pills crowd the +N badges, so show the numbered dots only (Rooms lists the names) */
+@media (max-width:23.74rem){#plan .labels{display:none}}
+/* ===== Round 12: phone UX upgrade ===== */
+:root{--top-h:3.25rem}
+.hs.hs-cut{visibility:hidden!important;pointer-events:none}
+#plan .dot.mini{cursor:default;pointer-events:none}
+#plan .dot.mini circle.v{fill:#fff;stroke:#1d1d1f;stroke-width:calc(var(--u)*1.5)}
+#plan .dot.mini.cur circle.v{fill:var(--accent);stroke:#fff;stroke-width:calc(var(--u)*2)}
+/* one slim top bar: title + room, About, Share, ⋯ (Measure, Full screen) */
+header.top{left:.5rem;right:.5rem;top:calc(.5rem + var(--safe-t));align-items:center;justify-content:flex-start;gap:0;padding:.25rem .25rem .25rem .875rem;min-height:var(--top-h);border-radius:1.25rem;pointer-events:auto}
+header.top .btxt{flex:1 1 auto;min-width:0;padding:.125rem 0}
+header.top h1{margin:0;font-size:.6875rem;font-weight:600;color:var(--ink2);letter-spacing:.02em;line-height:1.2}
+header.top #stopLabel{margin:0;font-size:.9375rem;font-weight:650;line-height:1.25;color:var(--ink)}
+#btnContact{display:inline-flex;align-items:center;min-height:var(--tap);padding:0 .875rem;margin:0 .25rem;font-size:.875rem;text-decoration:none}
+#btnContact[hidden]{display:none}
+.more{position:relative;display:flex}
+#moreMenu{position:absolute;right:0;top:calc(100% + .5rem);min-width:14rem;padding:.375rem;display:flex;flex-direction:column;gap:.125rem;z-index:20;-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px)}
+#moreMenu[hidden]{display:none}
+.mi{display:flex;align-items:center;gap:.75rem;min-height:var(--tap);padding:0 .75rem;border:0;border-radius:.75rem;background:transparent;font-weight:600;font-size:.9375rem;text-align:left;cursor:pointer;color:var(--ink)}
+.mi:hover{background:rgba(0,0,0,.06)}.mi[aria-pressed=true]{color:var(--accent)}.mi:disabled{opacity:.5;cursor:default}
+.mi .badge{margin-left:auto}
+@media (min-width:48rem){header.top{left:.75rem;right:auto;top:calc(.75rem + var(--safe-t));max-width:min(30rem,calc(100% - 1.5rem))}header.top .btxt{padding-right:.5rem}}
+/* first-run hint */
+.hint{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:.625rem;margin:0;padding:.75rem 1.125rem;border-radius:999px;background:rgba(29,29,31,.8);color:#fff;font-weight:600;font-size:.9375rem;line-height:1.3;pointer-events:none;z-index:5;white-space:nowrap;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 .5rem 1.5rem rgba(0,0,0,.3)}
+.hint svg{width:1.5rem;height:1.5rem;flex:none}
+.hint[hidden]{display:none}
+@media (max-width:24rem){.hint{white-space:normal;width:max-content;max-width:calc(100% - 3rem);border-radius:1rem}}
+/* filmstrip (replaces the "1 of 20" pill); collapsed it is a slim previous / next pill */
+#strip{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--tabbar-h,4.25rem) + 1.5rem + var(--safe-b));z-index:9;display:flex;align-items:center;gap:.25rem;padding:.25rem;border-radius:1.25rem;max-width:min(40rem,calc(100% - 1.5rem))}
+#stripList{position:relative;display:flex;gap:.375rem;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;list-style:none;margin:0;padding:.125rem .125rem .125rem 0;scrollbar-width:none;min-width:0;flex:1 1 auto;overscroll-behavior-x:contain}
+#stripList::-webkit-scrollbar{display:none}
+#stripList li{flex:none;scroll-snap-align:center}
+.sth{display:block;width:4.5rem;height:2.75rem;padding:0;border:2px solid transparent;border-radius:.625rem;overflow:hidden;background:#d1d1d6;cursor:pointer}
+.sth img{display:block;width:100%;height:100%;object-fit:cover}
+.sth[aria-current=true]{border-color:var(--accent);box-shadow:inset 0 0 0 2px #fff}
+#strip #prev,#strip #next,#strip #stopCount{display:none}
+#strip.collapsed{border-radius:999px}
+#strip.collapsed #stripList{display:none}
+#strip.collapsed #prev,#strip.collapsed #next{display:inline-flex}
+#strip.collapsed #stopCount{display:block}
+#stripToggle svg{transition:transform .2s}
+#strip.collapsed #stripToggle svg{transform:rotate(180deg)}
+@media (max-width:47.99rem){
+  #strip{left:.5rem;right:.5rem;transform:none;max-width:none;bottom:calc(var(--tabbar-h) + 1rem + var(--safe-b))}
+  #strip.collapsed{left:50%;right:auto;transform:translateX(-50%)}
+  .sheet-open #strip,.measure-open #strip{display:none}
+}
+@media (min-width:48rem){.sheet-open #strip{left:calc((100% - min(25rem,100% - 1.5rem) - .75rem)/2);max-width:calc(100% - min(25rem,100% - 1.5rem) - 2.25rem)}}
+/* Rooms / Photos grid: names on one line where they fit, two at most, rows aligned (F07) */
+.grid{align-items:start}
+.card span{font-size:.8125rem;line-height:1.3;letter-spacing:-.005em;min-height:calc(2.6em + .375rem)}
+/* Facts: at a glance first */
+.facts .glh{margin:.25rem 0 .5rem;font-size:.8125rem;text-transform:uppercase;letter-spacing:.04em;color:var(--ink2)}
+.facts .glance{display:grid;grid-template-columns:auto 1fr;gap:.5rem 1rem;margin:0 0 .75rem;padding:.75rem .875rem;background:#fff;border:1px solid var(--line);border-radius:.875rem}
+.facts .glance .grow{display:contents}
+.facts .glance dt{color:var(--ink2);font-size:.875rem;margin:0}
+.facts .glance dd{margin:0;font-weight:600;font-size:.9375rem;display:flex;flex-wrap:wrap;align-items:center;gap:.375rem}
+.facts details.ask{background:#fff;border:1px solid var(--line);border-radius:.875rem;padding:0 .875rem}
+.facts details.ask ul{margin:.25rem 0 .75rem;padding-left:1.25rem}.facts details.ask li{margin:.25rem 0}.facts details.ask .sub{margin:0}
+/* bottom sheet: grabber, half-height rest, full height (the plan opens full) */
+.grabber{display:none;position:absolute;left:50%;top:0;transform:translateX(-50%);width:4.5rem;height:var(--tap);padding:.375rem 0 0;border:0;background:transparent;cursor:grab;justify-content:center;align-items:flex-start;z-index:2;touch-action:none}
+.grabber{border-radius:999px}.grabber:focus-visible{outline-offset:-4px}
+.grabber span{display:block;width:2.25rem;height:.3125rem;border-radius:999px;background:rgba(60,60,67,.35)}
+@media (max-width:47.99rem){
+  #sheet{height:52dvh;max-height:calc(100dvh - var(--tabbar-h) - 1rem - var(--safe-b) - var(--top-h) - 1.25rem - var(--safe-t));transition:height .28s cubic-bezier(.2,.8,.2,1)}
+  #sheet.full{height:100dvh}
+  #sheet.dragging{transition:none}
+  #sheet .grabber{display:flex}
+  #sheet .sheethead{padding-top:1.125rem;touch-action:none}
+  #measureBar{max-height:max(32dvh,13rem)}
+}
+/* plan panel fills the sheet: no sheet scroll, no fade over the chips, plan clipped to its rounded card */
+.plan-open .sheetbody{display:flex;flex-direction:column;overflow:hidden;-webkit-mask-image:none;mask-image:none;padding-bottom:calc(.75rem + var(--safe-b))}
+.plan-open #p-plan:not([hidden]){display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
+#plan{flex:1 1 0;height:0;min-height:0;max-height:none!important;clip-path:inset(0 round .875rem)}
+#plan3d{flex:1 1 0;height:auto!important;min-height:0!important}
+#planChips{flex:none;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;margin-top:.625rem;padding-bottom:.125rem;scrollbar-width:thin;overscroll-behavior-x:contain}
+#planChips .chipbtn,#planChips .pill{flex:none;white-space:nowrap}
+#planNote{flex:none;margin:.375rem 0 0}#planNote:empty{display:none}
+/* Measure: compact; the Add point / Clear row is a footer outside the scrolling text, so nothing shows through it */
+#measureBar{display:flex;flex-direction:column;overflow:hidden;padding:0}
+#measureBar[hidden]{display:none}
+.mhbtns{display:flex;gap:.25rem}
+#measureBar .mbody{flex:1 1 auto;min-height:0;overflow-y:auto;padding:0 0 .25rem;border-radius:.5rem}#measureBar .mbody:focus-visible{outline-offset:-3px}
+#measureBar .mbtns{flex:none;margin:0;padding:.5rem 1rem .75rem}
+#mResult:empty{display:none}
+#mMore p{margin:.25rem 1rem}
+#measureBar .fine.mlast{margin:.375rem 1rem 0}
+/* short landscape phones (any width) */
+@media (orientation:landscape) and (max-height:30rem){
+  header.top{right:auto;max-width:min(22rem,calc(100% - 1rem))}
+  #tabbar{left:50%;right:auto;transform:translateX(-50%);width:auto;justify-content:center}
+  .tab{flex:0 0 auto;min-width:3.75rem}
+  #sheet{left:auto;right:.75rem;top:calc(.5rem + var(--safe-t));bottom:calc(.5rem + var(--safe-b));width:min(22rem,calc(100% - 1.5rem));height:auto;max-height:none}
+  .sheet-open header.top,.measure-open header.top{visibility:hidden}
+  .sheet-open #strip,.measure-open #strip{display:none}
+  .sheet-open #tabbar{left:calc((100% - 22rem - .75rem)/2);right:auto;transform:translateX(-50%);width:min(17rem,calc(100% - 22rem - 1.75rem));max-width:none}
+  #sheet .grabber{display:none}
+  /* plan mode: near full screen, plan on the left, one scrolling chip row on the right */
+  .plan-open #sheet{left:.75rem;width:auto}
+  .plan-open #tabbar{display:none}
+  .plan-open #p-plan:not([hidden]){display:grid;grid-template-columns:minmax(0,1.85fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);column-gap:1rem}
+  .plan-open .planmodes{grid-column:2;grid-row:1}
+  .plan-open #plan,.plan-open #plan3d{grid-column:1;grid-row:1/4;height:100%!important}
+  .plan-open #planChips{grid-column:2;grid-row:3;align-self:end;margin-top:0}
+  .plan-open #planNote{grid-column:2;grid-row:2;align-self:start}
+  #measureBar{left:.75rem;right:auto;width:min(18rem,calc(100% - 1.5rem));top:calc(.5rem + var(--safe-t));bottom:auto;max-height:calc(100dvh - .5rem - var(--safe-t) - var(--tabbar-h,4.25rem) - 1.5rem - var(--safe-b))}
+}
+
+/* 320: the slim bar keeps one row */
+@media (max-width:24.5rem){header.top{flex-wrap:nowrap}}
+
+/* facts: keep a value's metric conversion on one line */
+.facts .nw{white-space:nowrap}
+.facts .glance dd{text-align:left}
+
+/* r12 finish: Measure panel is fully opaque (nothing shows through the pinned Add point / Clear row) */
+#measureBar{background:#f6f4f2;-webkit-backdrop-filter:none;backdrop-filter:none}
+#measureBar .mbtns{background:#f6f4f2}
+/* small portrait phones: tighter Measure panel so the aim ring (screen centre) stays fully clear of it */
+@media (orientation:portrait) and (max-height:37.5rem){
+  #measureBar{bottom:calc(var(--tabbar-h) + .5rem + var(--safe-b))}
+  #measureBar .mhead{padding-top:.25rem;padding-bottom:0}
+  #measureBar p{margin:.125rem 1rem}
+  #measureBar .fine{margin:.25rem 1rem 0}
+  #measureBar .fine.mlast{margin:.125rem 1rem 0}
+  #measureBar .mbtns{padding:.375rem 1rem .5rem}
+}
+/* short landscape: the plan mode switch and the 3D model button share one row */
+@media (orientation:landscape) and (max-height:30rem){
+  .plan-open #p-plan:not([hidden]){grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+  .plan-open .planmodes{gap:.25rem;flex-wrap:nowrap}
+  .plan-open .planmodes .segctl button{min-width:2.75rem;padding:0 .625rem;font-size:.875rem}
+  .plan-open .planmodes .pv3dbtn{padding:0 .75rem;font-size:.875rem;white-space:nowrap}
+}
+
+/* ---------- r12b (Dec 14, 2026) ---------- */
+/* 2 + 6: top bar. Eyebrow on one line; room name at most two clean lines; Contact turns into a 44 px icon where the bar is narrow */
+header.top h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header.top #stopLabel{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#btnContact{flex:none;gap:.375rem}
+#btnContact svg{display:none;width:1.375rem;height:1.375rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+@media (max-width:23.74rem),(orientation:landscape) and (max-height:30rem){
+  #btnContact{justify-content:center;width:var(--tap);height:var(--tap);min-height:var(--tap);padding:0;margin:0 .125rem;border-radius:999px}
+  #btnContact svg{display:block}
+  #btnContact .ctxt{display:none}
+}
+/* 10: a direct Measure button wherever it fits without crowding; otherwise Measure stays in the ⋯ menu */
+#btnMeasureTop{flex:none}
+#btnMeasureTop svg{width:1.375rem;height:1.375rem}
+#btnMeasureTop[aria-pressed=true]{background:rgba(0,102,204,.12);color:var(--accent)}
+#btnMeasureTop:disabled{opacity:.4;cursor:default}
+#btnMeasure.mi{display:none}
+@media (max-width:23.43rem){#btnMeasureTop{display:none}#btnMeasure.mi{display:flex}}
+@media (orientation:portrait) and (max-width:47.99rem){.has-contact #btnMeasureTop{display:none}.has-contact #btnMeasure.mi{display:flex}}
+/* 3: short landscape: the sheet always fits the screen with 8 px top and bottom (also when it was left at full height) */
+@media (orientation:landscape) and (max-height:30rem){
+  #sheet,#sheet.full{height:auto;max-height:calc(100dvh - 1rem - var(--safe-t) - var(--safe-b))}
+  /* 4: the right column of the plan is a vertical, scrolling list of every stop (44 px rows, current one highlighted and scrolled into view) */
+  .plan-open #planChips:not([hidden]){display:flex;flex-direction:column;flex-wrap:nowrap;align-self:stretch;gap:.25rem;min-height:0;margin:.25rem 0 0;padding:.125rem .25rem .25rem 0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;border-radius:.75rem}
+  .plan-open #planChips .chipbtn,.plan-open #planChips .pill{flex:none;display:block;width:100%;min-height:var(--tap);padding:0 .875rem;border-radius:.75rem;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:var(--tap)}
+  .plan-open #planChips .pill{text-align:center}
+}
+/* 5 + 7: Measure. A result replaces the one-line instruction; on phones the panel grows to fit (the long help scrolls, with edge fades) */
+#measureBar.has-result #mHelp{display:none}
+#measureBar .mbody.moving.fade-b{-webkit-mask-image:linear-gradient(#000 calc(100% - 1.75rem),transparent);mask-image:linear-gradient(#000 calc(100% - 1.75rem),transparent)}
+#measureBar .mbody.moving.fade-t{-webkit-mask-image:linear-gradient(transparent,#000 1.25rem);mask-image:linear-gradient(transparent,#000 1.25rem)}
+#measureBar .mbody.moving.fade-t.fade-b{-webkit-mask-image:linear-gradient(transparent,#000 1.25rem,#000 calc(100% - 1.75rem),transparent);mask-image:linear-gradient(transparent,#000 1.25rem,#000 calc(100% - 1.75rem),transparent)}
+@media (max-width:47.99rem) and (orientation:portrait){#measureBar:not(.help-open){max-height:none}}
+
+/* small portrait phones: the result line is a little smaller, so the grown panel still keeps the aim ring clear */
+@media (orientation:portrait) and (max-height:37.5rem){#measureBar.has-result #mResult{font-size:1.3125rem;line-height:1.2;min-height:0;margin-top:0}}
+/* short landscape: a slightly wider top bar, so most room names stay on one line next to the direct Measure button */
+@media (orientation:landscape) and (max-height:30rem){header.top{max-width:min(25rem,calc(100% - 1rem))}
+  .plan-open #planChips.fade-b{-webkit-mask-image:linear-gradient(#000 calc(100% - 1.5rem),transparent);mask-image:linear-gradient(#000 calc(100% - 1.5rem),transparent)}
+  .plan-open #planChips.fade-t{-webkit-mask-image:linear-gradient(transparent,#000 1.25rem);mask-image:linear-gradient(transparent,#000 1.25rem)}
+  .plan-open #planChips.fade-t.fade-b{-webkit-mask-image:linear-gradient(transparent,#000 1.25rem,#000 calc(100% - 1.5rem),transparent);mask-image:linear-gradient(transparent,#000 1.25rem,#000 calc(100% - 1.5rem),transparent)}}
+/* below 360 px with Contact set: Share moves into the ⋯ menu, so the short room name keeps one line and the bar keeps one height */
+#btnShareMi.mi{display:none}
+@media (max-width:22.49rem){.has-contact #btnShare{display:none}.has-contact #btnShareMi.mi{display:flex}}
+
+/* ---------- r12c (Dec 14, 2026) ---------- */
+/* 3: one line, one height */
+header.top #stopLabel{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-line-clamp:unset}
+@media (max-width:22.49rem){header.top #stopLabel{font-size:.875rem}}
+@media (orientation:landscape) and (max-height:30rem){header.top{max-width:min(30rem,calc(100% - 1rem))}}
+/* 1: a direct Full screen button where the menu would hold only that; the menu button is dropped there */
+#btnFsTop{display:none;flex:none}
+#btnFsTop svg{width:1.375rem;height:1.375rem}
+@media (min-width:23.4375rem){.more{display:none}#btnFsTop{display:inline-flex}}
+@media (orientation:portrait) and (max-width:47.99rem){.has-contact .more{display:flex}.has-contact #btnFsTop{display:none}}
+.no-fs #btnFsTop,.no-fs #btnFs{display:none!important}
+/* 2: the plan chip row: scroll-snap, edge fades, no mid-word cut without a cue */
+#planChips{scroll-snap-type:x proximity;scroll-padding:0 .5rem}
+#planChips .chipbtn,#planChips .pill{scroll-snap-align:start}
+#planChips.fade-r{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 2rem),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 2rem),transparent)}
+#planChips.fade-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 2rem);mask-image:linear-gradient(90deg,transparent,#000 2rem)}
+#planChips.fade-l.fade-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 2rem,#000 calc(100% - 2rem),transparent);mask-image:linear-gradient(90deg,transparent,#000 2rem,#000 calc(100% - 2rem),transparent)}
+/* 5: Measure text rests on whole lines */
+#measureBar .mbody:not(.moving){-webkit-mask-image:linear-gradient(to bottom,transparent var(--cT,0px),#000 var(--cT,0px),#000 calc(100% - var(--cB,0px)),transparent calc(100% - var(--cB,0px)));mask-image:linear-gradient(to bottom,transparent var(--cT,0px),#000 var(--cT,0px),#000 calc(100% - var(--cB,0px)),transparent calc(100% - var(--cB,0px)))}
+#measureBar.more-b .mbtns{box-shadow:0 -.5rem .5rem -.5rem rgba(0,0,0,.22)}
+#measureBar.more-t .mhead{box-shadow:0 .5rem .5rem -.5rem rgba(0,0,0,.22);position:relative;z-index:1}
+/* 7: "3D plan" never wraps */
+.segctl button,.pv3dbtn{white-space:nowrap}
+.plan-open .planmodes{flex-wrap:wrap}
+/* 8: the last filmstrip thumbnail and its ring clear the strip end */
+#stripList li:last-child{margin-right:.5rem}
+/* 4: very short landscape (568x320 and the like): the Measure panel is as tight as the small portrait one, so a result and its confirm line fit */
+@media (orientation:landscape) and (max-height:21rem){
+  #measureBar .mhead{padding-top:.25rem;padding-bottom:0}
+  #measureBar p{margin:.125rem 1rem}
+  #measureBar .fine{margin:.25rem 1rem 0}
+  #measureBar .fine.mlast{margin:.125rem 1rem 0}
+  #measureBar .mbtns{padding:.375rem 1rem .5rem}
+  #measureBar.has-result #mResult{font-size:1.3125rem;line-height:1.2;min-height:0;margin-top:0}
+}
+@media (orientation:landscape) and (max-height:21rem){
+  .plan-open .planmodes{flex-wrap:nowrap;gap:.25rem}
+  .plan-open .planmodes .segctl{margin-bottom:.375rem}
+  .plan-open .planmodes .segctl button{min-width:2.5rem;padding:0 .5rem;font-size:.8125rem}
+  .plan-open .planmodes .pv3dbtn{margin-bottom:.375rem;padding:0 .625rem;font-size:.8125rem}
+}
+@media (max-width:23.43rem){#planChips .pill .sw{display:none}}
