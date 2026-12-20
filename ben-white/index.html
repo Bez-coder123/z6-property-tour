@@ -248,7 +248,7 @@ let active=0,hover=0,viewMode="360";
 const pinEl=n=>mb.querySelector('.pin[data-n="'+n+'"]');
 function refreshCones(){
  const showH=hover&&hover!==active&&hover!==10;
- const showA=active&&viewMode==="360"&&S.pit>=-1.0472&&!showH;
+ const showA=active&&viewMode==="360"&&panoState&&panoState.pit>=-1.0472&&!showH;
  coneA.style.opacity="";
  coneA.classList.toggle("show",!!showA);
  coneH.classList.toggle("show",!!showH);
