@@ -247,9 +247,11 @@ function setCone(g,n,hd,fov){const R=430;const c0=PINPOS[n];g.dataset.n=n;g.data
 let active=0,hover=0,viewMode="360";
 const pinEl=n=>mb.querySelector('.pin[data-n="'+n+'"]');
 function refreshCones(){
- if(active&&viewMode==="360"&&S.pit>=-1.0472){coneA.classList.add("show");}else{coneA.classList.remove("show");}
- if(hover&&hover!==active){coneH.classList.add("show");if(active)coneA.style.opacity=".35";}else{coneH.classList.remove("show");coneA.style.opacity="";}
- if(hover&&hover===active){coneH.classList.remove("show");}
+ const showH=hover&&hover!==active&&hover!==10;
+ const showA=active&&viewMode==="360"&&panoState&&panoState.pit>=-1.0472&&!showH;
+ coneA.style.opacity="";
+ coneA.classList.toggle("show",!!showA);
+ coneH.classList.toggle("show",!!showH);
 }
 function showTip(n,anchor){const p=D.photos[n-1];tip.innerHTML='<b>'+n+'</b><span class="t1">'+SHORT[n]+'</span><span class="t2">&middot; '+compass16(p.hd)+' view</span>';
  tip.classList.add("show");
@@ -320,7 +322,7 @@ function initGL(){const gl=cv.getContext("webgl",{preserveDrawingBuffer:true});i
   gl.uniform1f(U("yaw"),S.yaw);gl.uniform1f(U("pit"),S.pit);gl.uniform1f(U("f"),Math.tan(S.fov));gl.uniform1f(U("asp"),cv.width/cv.height);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
   const hd=S.heading();crose.setAttribute("transform","rotate("+(-hd).toFixed(2)+" 27 27)");
   const nadir=S.pit<-1.0472;
-  if(active&&viewMode==="360"){if(nadir){coneA.classList.remove("show");}else{const f=Math.max(35,Math.min(110,S.hfov()));setCone(coneA,active,hd,f);coneA.dataset.hfov=f.toFixed(1);coneA.classList.add("show");}}
+  if(active&&viewMode==="360"){if(nadir){coneA.classList.remove("show");}else{const f=Math.max(35,Math.min(110,S.hfov()));setCone(coneA,active,hd,f);coneA.dataset.hfov=f.toFixed(1);coneA.classList.toggle("show",!(hover&&hover!==active&&hover!==10));}}
   if(active)vmeta.textContent="360\u00b0 \u00b7 drone about "+D.photos[active-1].alt+" m up \u00b7 "+(nadir?"looking straight down":"facing "+compass16(hd)+" ("+Math.round(hd)+"\u00b0)");
  };
  S.cur=null;
